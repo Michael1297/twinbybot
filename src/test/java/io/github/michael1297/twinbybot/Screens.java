@@ -51,7 +51,7 @@ public final class Screens {
 
     private Screens node(String text, int left, int top, int right, int bottom, boolean editable) {
         nodes.add(new UiNode(text, null, "android.view.View", new UiNode.Bounds(left, top, right, bottom),
-                false, editable, false, 1));
+                false, editable, false, 1, null));
         return this;
     }
 

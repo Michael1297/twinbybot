@@ -92,6 +92,10 @@ twinby:
       Пишу коротко и дружелюбно, без шаблонных комплиментов внешности,
       цепляюсь за детали из анкеты.
     history-limit: 20
+  chat:
+    # Ask the model to read an open chat when the layout rules cannot tell who wrote what
+    # (cached per screen, so one request per new chat state)
+    ai-reader: true
   ads:
     # When the phone has auto-swipe and "close ads" on: ask the model about unrecognised screens
     # that have a close button in the top-right corner (one cached request per screen)

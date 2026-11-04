@@ -17,9 +17,18 @@ public final class UiNode {
     final boolean editable;
     final boolean selected;
     final int depth;
+    /** Placeholder of an input field ("Сообщение..."): Flutter exposes it as hint text, not as text. */
+    final String hint;
 
     public UiNode(String text, String contentDescription, String className, int left, int top, int right, int bottom,
             boolean clickable, boolean editable, boolean selected, int depth) {
+        this(text, contentDescription, className, left, top, right, bottom, clickable, editable, selected, depth,
+                null);
+    }
+
+    public UiNode(String text, String contentDescription, String className, int left, int top, int right, int bottom,
+            boolean clickable, boolean editable, boolean selected, int depth, String hint) {
+        this.hint = hint;
         this.text = text;
         this.contentDescription = contentDescription;
         this.className = className;
@@ -47,7 +56,8 @@ public final class UiNode {
                 .put("clickable", clickable)
                 .put("editable", editable)
                 .put("selected", selected)
-                .put("depth", depth);
+                .put("depth", depth)
+                .put("hint", orNull(hint));
     }
 
     private static Object orNull(String value) {

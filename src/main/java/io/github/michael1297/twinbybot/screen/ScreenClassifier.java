@@ -83,6 +83,11 @@ public class ScreenClassifier {
         if (screen.hasEditableField() && screen.containsAny("Сообщение", "Message", "Напишите интересное сообщение")) {
             return ScreenType.CHAT;
         }
+        // The field's "Сообщение..." placeholder is not always visible as text: an input at the bottom of a screen
+        // that is not a profile card is a chat too.
+        if (screen.hasBottomInput() && profileExtractor.extract(screen).isEmpty()) {
+            return ScreenType.CHAT;
+        }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;
         }

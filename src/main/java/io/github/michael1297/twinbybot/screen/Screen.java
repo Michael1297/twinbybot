@@ -110,6 +110,13 @@ public final class Screen {
         return request.nodes().stream().anyMatch(UiNode::editable);
     }
 
+    /** A text input in the lower part of the screen, where a chat keeps its message field. */
+    public boolean hasBottomInput() {
+        int threshold = (int) (height() * 0.55);
+        return request.nodes().stream()
+                .anyMatch(n -> n.editable() && n.bounds() != null && n.bounds().centerY() > threshold);
+    }
+
     public boolean isTwinby() {
         return request.packageName() == null || TWINBY_PACKAGE.equals(request.packageName());
     }

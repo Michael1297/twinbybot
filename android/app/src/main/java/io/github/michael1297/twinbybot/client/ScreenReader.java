@@ -40,7 +40,7 @@ final class ScreenReader {
         CharSequence className = node.getClassName();
         out.add(new UiNode(text, description, className == null ? null : className.toString(),
                 b.left, b.top, b.right, b.bottom,
-                node.isClickable(), node.isEditable(), node.isSelected(), depth));
+                node.isClickable(), node.isEditable(), node.isSelected(), depth, nonBlank(node.getHintText())));
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) {
