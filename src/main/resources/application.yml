@@ -69,6 +69,13 @@ spring:
 server:
   port: ${PORT:8080}
 
+logging:
+  level:
+    # "Error parsing HTTP request header ... Invalid character found in method name [0x16 0x03 ...]" is an HTTPS
+    # request (browser HTTPS-first, internet scanners) hitting the plain HTTP port: harmless, Tomcat drops it.
+    # WARN hides that INFO line; set TWINBY_HTTP_PARSE_LOG=INFO to see it again.
+    org.apache.coyote.http11.Http11Processor: ${TWINBY_HTTP_PARSE_LOG:WARN}
+
 twinby:
   # Shared secret the Android client sends in the X-Device-Token header.
   # Required, at least 24 characters: the server is reachable from the internet.
