@@ -18,9 +18,12 @@ public record BotProperties(
      * Provider, keys and models live under {@code spring.ai.*} (Spring AI); these are TwinbyBot's own switches.
      *
      * @param sendImages pass screenshots to the model; turn on only for providers with vision (not DeepSeek)
+     * @param chatModel  model for chat drafts (openers and replies), e.g. a stronger one than for scoring; same
+     *                   provider as the rest. Empty means the provider's default model.
      */
     public record Ai(
-            @DefaultValue("false") boolean sendImages) {
+            @DefaultValue("false") boolean sendImages,
+            @DefaultValue("") String chatModel) {
     }
 
     public record Scoring(

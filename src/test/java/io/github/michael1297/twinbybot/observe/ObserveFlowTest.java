@@ -74,7 +74,7 @@ class ObserveFlowTest {
         when(ai.isConfigured()).thenReturn(true);
         when(ai.complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class))).thenReturn(
                 new ProfileScorer.Answer("LIKE", 88, List.of("Горы и походы — как у вас"), List.of()));
-        when(ai.complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class))).thenReturn(
+        when(ai.complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class), any())).thenReturn(
                 new ConversationAgent.Answer("Алтай! Какой маршрут?", false, ""));
     }
 
@@ -146,7 +146,7 @@ class ObserveFlowTest {
                 .containsExactly(DeviceAction.Type.NOTIFY, DeviceAction.Type.COPY_TEXT);
         assertThat(first.actions().get(1).text()).isEqualTo("Алтай! Какой маршрут?");
         assertThat(second.actions()).isEqualTo(first.actions());
-        verify(ai, times(1)).complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class));
+        verify(ai, times(1)).complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class), any());
         assertThat(jdbc.sql("select count(*) from chat_message").query(Long.class).single()).isEqualTo(2);
         assertThat(jdbc.sql("select profile_id from conversation").query(Long.class).single()).isNotNull();
     }

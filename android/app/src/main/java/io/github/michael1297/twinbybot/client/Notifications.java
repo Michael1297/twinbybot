@@ -77,7 +77,7 @@ final class Notifications {
         PendingIntent openApp = PendingIntent.getActivity(
                 context, 0, new Intent(context, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = new Notification.Builder(context, channel)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))

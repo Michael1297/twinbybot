@@ -27,11 +27,13 @@ War тоже запускается через `java -jar` (встроенный
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | для `deepseek` | — / `deepseek-chat` |
 | `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | для `anthropic` | — / `claude-opus-5-5` (дешевле — `claude-haiku-5-5`) |
+| `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (тот же провайдер и ключ), например более сильная | пусто — та же, что выше |
 | `TWINBY_HOME` | каталог данных: `twinby-bot.db` и необязательный `application.yml` | `~/twinby-bot` пользователя, под которым запущен java/Tomcat |
 | `TWINBY_DB` | путь к файлу БД, если не в `TWINBY_HOME` | `$TWINBY_HOME/twinby-bot.db` |
 
 Провайдеры, где взять ключи, цены, примеры `start.bat` / `start.sh` для каждого —
-[docs/ai-providers.md](docs/ai-providers.md).
+[docs/ai-providers.md](docs/ai-providers.md). Модели OpenRouter от дешёвых к дорогим, стоимость на 1000 анкет и
+100 черновиков, готовые сочетания «дешёвая оценка + сильная переписка» — [docs/openrouter-models.md](docs/openrouter-models.md).
 
 Критерии отбора, стиль переписки и лимиты — блок `twinby` в
 [application.yml](src/main/resources/application.yml). Переопределять их удобно в `$TWINBY_HOME/application.yml`

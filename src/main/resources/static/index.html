@@ -338,7 +338,8 @@
   function render(stats, status, decisions, drafts) {
     const t = stats.totals;
     const decided = t.likes + t.skips;
-    $('ai').textContent = status.aiConfigured ? `ИИ: ${status.aiProvider} · ${status.model}` : `ИИ: ${status.aiProvider} — ключ не задан`;
+    const chat = status.chatModel && status.chatModel !== status.model ? ` · чаты: ${status.chatModel}` : '';
+    $('ai').textContent = status.aiConfigured ? `ИИ: ${status.aiProvider} · ${status.model}${chat}` : `ИИ: ${status.aiProvider} — ключ не задан`;
 
     const paused = !!status.pauseReason;
     $('pause').classList.toggle('hidden', !paused);

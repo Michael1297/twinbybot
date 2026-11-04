@@ -6,11 +6,13 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.ai.chat.messages.AssistantMessage;
+import org.springframework.ai.chat.messages.Message;
 import org.springframework.ai.chat.messages.SystemMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.ai.chat.model.ChatModel;
 import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.model.Generation;
+import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.converter.BeanOutputConverter;
@@ -56,6 +58,12 @@ public class AiClient {
         return env.getProperty("spring.ai." + provider() + ".chat.options.model", "");
     }
 
+    /** Model used for chat drafts: twinby.ai.chat-model, or the default model when that is not set. */
+    public String chatModel() {
+        String chat = env.getProperty("twinby.ai.chat-model", "");
+        return chat.isBlank() ? model() : chat.strip();
+    }
+
     public boolean isConfigured() {
         String key = env.getProperty("spring.ai." + provider() + ".api-key", "");
         return !key.isBlank() && !KEY_NOT_SET.equals(key);
@@ -66,14 +74,26 @@ public class AiClient {
      * @param type   record the JSON answer is mapped onto; its shape is described to the model as a JSON schema
      */
     public <T> T complete(String systemPrompt, String userText, List<Image> images, Class<T> type) {
+        return complete(systemPrompt, userText, images, type, null);
+    }
+
+    /**
+     * @param model model to use for this request instead of the provider's default (same provider and key);
+     *              null or blank keeps the default. All other options still come from the provider's settings.
+     */
+    public <T> T complete(String systemPrompt, String userText, List<Image> images, Class<T> type, String model) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
         UserMessage user = UserMessage.builder()
                 .text(userText + "\n\n" + converter.getFormat())
                 .media(toMedia(images))
                 .build();
+        List<Message> messages = List.of(new SystemMessage(systemPrompt), user);
+        Prompt prompt = model == null || model.isBlank()
+                ? new Prompt(messages)
+                : new Prompt(messages, ChatOptions.builder().model(model.strip()).build());
         ChatResponse response;
         try {
-            response = chatModel.call(new Prompt(List.of(new SystemMessage(systemPrompt), user)));
+            response = chatModel.call(prompt);
         } catch (RuntimeException e) {
             throw new AiException(provider() + " request failed: " + e.getMessage(), e);
         }

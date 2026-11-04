@@ -84,6 +84,9 @@ twinby:
     # Attach screenshots to the scoring request. Only for providers with vision (OpenAI, Anthropic);
     # DeepSeek's chat API is text-only. The Android client does not send screenshots yet anyway.
     send-images: false
+    # Model for chat drafts (openers and replies), e.g. a stronger one than for scoring profiles.
+    # Same provider and key as above; empty = the provider's model (OPENAI_MODEL / ANTHROPIC_MODEL / DEEPSEEK_MODEL).
+    chat-model: ${AI_CHAT_MODEL:}
   scoring:
     like-threshold: 75
     min-age: 18
