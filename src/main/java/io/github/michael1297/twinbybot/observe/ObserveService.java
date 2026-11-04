@@ -20,7 +20,7 @@ import io.github.michael1297.twinbybot.screen.ScreenType;
 /**
  * Entry point for every observation from the phone: classify the screen, stop on limits and blocks,
  * otherwise hand over to the feed or chat advisor.
- * Not transactional on purpose: OpenAI calls take seconds and SQLite has a single connection.
+ * Not transactional on purpose: AI calls take seconds and SQLite has a single connection.
  */
 @Service
 public class ObserveService {
@@ -54,13 +54,15 @@ public class ObserveService {
             if (!alreadyPaused) {
                 notifier.send("Бот на паузе", describe(type));
             }
-            return ObserveResponse.of(type, status(), List.of(DeviceAction.stop(describe(type))));
+            return ObserveResponse.of(type, status(request), List.of(DeviceAction.stop(describe(type))));
         }
 
         if (policy.currentPause().isPresent()) {
-            return ObserveResponse.of(type, status(), List.of());
+            return ObserveResponse.of(type, status(request), List.of());
         }
 
+        // The mode this response is decided in, before a swipe below can use up the daily cap.
+        String status = status(request);
         List<DeviceAction> actions = switch (type) {
             case FEED -> feed.advise(screen);
             case MATCH -> chat.onMatch(screen);
@@ -70,13 +72,26 @@ public class ObserveService {
                     : List.of();
             default -> List.of();
         };
-        return ObserveResponse.of(type, status(), actions);
+        return ObserveResponse.of(type, status, actions);
     }
 
-    String status() {
-        return policy.currentPause()
-                .map(p -> "paused: " + p.reason() + (p.until() == null ? " (until resumed)" : " until " + p.until()))
-                .orElse(policy.autoLikeEnabled() ? "auto-like" : "copilot");
+    /**
+     * Shown in the phone's status notification. The mode follows the phone's auto-swipe switch; the status also
+     * says when the phone wants to swipe but cannot because today's cap is used up.
+     */
+    String status(ObserveRequest request) {
+        Optional<PolicyEngine.Pause> pause = policy.currentPause();
+        if (pause.isPresent()) {
+            PolicyEngine.Pause p = pause.get();
+            return "paused: " + p.reason() + (p.until() == null ? " (until resumed)" : " until " + p.until());
+        }
+        if (!request.autoSwipe()) {
+            return "copilot";
+        }
+        if (policy.autoLikesToday() >= policy.maxAutoLikesPerDay()) {
+            return "auto-like: дневной лимит " + policy.maxAutoLikesPerDay() + " исчерпан, дальше подсказки";
+        }
+        return "auto-like";
     }
 
     static String describe(ScreenType type) {

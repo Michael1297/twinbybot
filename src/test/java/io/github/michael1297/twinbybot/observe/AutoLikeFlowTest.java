@@ -28,7 +28,6 @@ import io.github.michael1297.twinbybot.policy.PolicyEngine;
 @SpringBootTest(properties = {
         "twinby.device-token=test-token-0123456789abcdef",
         "TWINBY_HOME=target/test-home",
-        "twinby.policy.auto-like=true",
         "twinby.policy.max-auto-likes-per-day=1",
         "twinby.policy.min-action-delay=10ms",
         "twinby.policy.max-action-delay=20ms"})
@@ -60,9 +59,10 @@ class AutoLikeFlowTest {
                 Screens.feedCard("Анна", 27, "Горы").autoSwipe().request());
         ObserveResponse nextCard = observeService.observe(Screens.feedCard("Оля", 29, "Книги").autoSwipe().request());
 
-        // Server auto-like alone is not enough: a phone without auto-swipe gets a hint.
+        // The phone's switch decides: without autoSwipe the server answers with a hint.
         assertThat(phoneCannotSwipe.actions()).singleElement()
                 .satisfies(action -> assertThat(action.type()).isEqualTo(DeviceAction.Type.NOTIFY));
+        assertThat(phoneCannotSwipe.status()).isEqualTo("copilot");
 
         assertThat(first.status()).isEqualTo("auto-like");
         assertThat(first.actions()).singleElement().satisfies(action -> {
@@ -71,8 +71,9 @@ class AutoLikeFlowTest {
         });
         assertThat(sameCardAgain.actions()).isEmpty();
         assertThat(policy.autoLikesToday()).isEqualTo(1);
-        // Cap reached: back to hints instead of swipes.
+        // Cap reached: back to hints instead of swipes, and the status says so.
         assertThat(nextCard.actions()).singleElement()
                 .satisfies(action -> assertThat(action.type()).isEqualTo(DeviceAction.Type.NOTIFY));
+        assertThat(nextCard.status()).contains("дневной лимит 1 исчерпан");
     }
 }

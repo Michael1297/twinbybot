@@ -36,8 +36,8 @@ public record BotProperties(
             @DefaultValue("20") int historyLimit) {
     }
 
+    /** Auto-swipe itself is switched on and off in the Android app; the server only limits it. */
     public record Policy(
-            @DefaultValue("false") boolean autoLike,
             @DefaultValue("30") int maxAutoLikesPerDay,
             @DefaultValue("4s") Duration minActionDelay,
             @DefaultValue("11s") Duration maxActionDelay) {

@@ -96,7 +96,7 @@ java -jar target/twinby-bot.jar          # http://localhost:8080
 | `GET /api/v1/decisions?limit=50` | Последние решения по анкетам с причинами |
 | `GET /api/v1/drafts?limit=50` | Последние черновики сообщений |
 
-Действия в ответе `/observe`: `NOTIFY`, `COPY_TEXT`, `STOP`, а при `twinby.policy.auto-like=true` ещё
+Действия в ответе `/observe`: `NOTIFY`, `COPY_TEXT`, `STOP`, а телефону с включённым автосвайпом (`"autoSwipe":true` в запросе) ещё
 `SWIPE_RIGHT` / `SWIPE_LEFT` / `BACK` с задержкой `delayMs`. У каждого действия есть `ref` — один и тот же
 экран присылается много раз, клиент показывает уведомление один раз на `ref`.
 
@@ -126,8 +126,9 @@ observe ─► ScreenClassifier ─► лимит/блок/капча? ─► Po
 ## Android-клиент
 
 В [android/](android/README.md): accessibility-сервис только для чтения экрана + отдельный выключенный по
-умолчанию сервис автосвайпа. Клиент передаёт в `/observe` флаг `autoSwipe`; без него сервер присылает
-подсказки, даже если `auto-like` включён.
+умолчанию сервис автосвайпа. Автосвайп включается только в приложении: клиент передаёт в `/observe` флаг
+`autoSwipe`, и сервер отвечает свайпами (в пределах `twinby.policy.max-auto-likes-per-day` и пауз), а без него —
+подсказками. На сервере отдельного переключателя нет.
 
 ## Разведка
 

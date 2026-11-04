@@ -107,7 +107,12 @@ public class ObserverService extends AccessibilityService {
     private void onAnswer(ObserveResponse response, Exception error) {
         inFlight.set(false);
         if (response != null) {
-            Notifications.status(this, response.status);
+            String status = response.status;
+            if (settings.autoSwipe() && AutoSwipeService.instance() == null) {
+                // The switch alone is not enough: without the gesture service the server is told we cannot swipe.
+                status += "\nАвтосвайп: включите сервис «TwinbyBot: автосвайп» в специальных возможностях";
+            }
+            Notifications.status(this, status);
             executor.execute(response.actions);
         } else {
             Log.w(TAG, "observe failed", error);

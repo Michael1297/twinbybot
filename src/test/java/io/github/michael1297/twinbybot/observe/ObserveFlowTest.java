@@ -179,12 +179,12 @@ class ObserveFlowTest {
     }
 
     @Test
-    void statusEndpointReportsCopilot() throws Exception {
+    void statusEndpointReportsLimitsAndAi() throws Exception {
         String body = mvc.perform(get("/api/v1/status").header("X-Device-Token", TOKEN))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
-        assertThat(mapper.readTree(body).path("mode").asText()).isEqualTo("copilot");
+        assertThat(mapper.readTree(body).path("maxAutoLikesPerDay").asInt()).isEqualTo(30);
     }
 
     private ObserveResponse observe(ObserveRequest request) throws Exception {

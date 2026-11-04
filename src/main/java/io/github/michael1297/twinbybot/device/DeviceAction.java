@@ -2,7 +2,7 @@ package io.github.michael1297.twinbybot.device;
 
 /**
  * A command for the Android client. In copilot mode the server only sends NOTIFY, COPY_TEXT and STOP;
- * SWIPE_* and BACK are produced only when auto-like is enabled.
+ * SWIPE_* and BACK are produced only for a phone that sends autoSwipe=true (its auto-swipe switch is on).
  *
  * @param ref stable key of what the action is about (e.g. {@code decision:12}, {@code draft:7}); the same screen is
  *            observed many times, so the client shows a notification or copies text only once per ref

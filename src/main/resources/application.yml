@@ -93,8 +93,8 @@ twinby:
       цепляюсь за детали из анкеты.
     history-limit: 20
   policy:
-    # Copilot by default: the server only suggests, the person taps.
-    auto-like: false
+    # Auto-swipe is switched on and off only in the Android app ("Allow auto-swipe" + the auto-swipe service);
+    # the server swipes for a phone that asks for it, within these limits, and gives hints otherwise.
     max-auto-likes-per-day: 30
     min-action-delay: 4s
     max-action-delay: 11s

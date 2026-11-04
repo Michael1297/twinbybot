@@ -10,7 +10,7 @@ import jakarta.validation.constraints.NotNull;
  *
  * @param screenshotBase64 PNG/JPEG of the screen; absent when the app sets FLAG_SECURE or the client skips it
  * @param autoSwipe        the phone has auto-swipe switched on and its gesture service enabled; without it the
- *                         server sends hints even when auto-like is on, so a card is never marked swiped for nothing
+ *                         server answers with hints, so a card is never marked swiped for nothing
  */
 public record ObserveRequest(
         @NotBlank String deviceId,

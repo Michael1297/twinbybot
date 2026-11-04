@@ -77,13 +77,16 @@ public class PolicyEngine {
     public record Pause(String reason, Instant until) {
     }
 
-    public boolean autoLikeEnabled() {
-        return props.autoLike();
+    public int maxAutoLikesPerDay() {
+        return props.maxAutoLikesPerDay();
     }
 
+    /**
+     * Whether the server may answer with a gesture right now. The phone decides whether it wants gestures at all
+     * (the auto-swipe switch in the app, sent as {@code autoSwipe}); the server only enforces pauses and the cap.
+     */
     public boolean canAutoSwipe() {
-        return props.autoLike() && currentPause().isEmpty()
-                && autoLikesToday() < props.maxAutoLikesPerDay();
+        return currentPause().isEmpty() && autoLikesToday() < props.maxAutoLikesPerDay();
     }
 
     public long autoLikesToday() {

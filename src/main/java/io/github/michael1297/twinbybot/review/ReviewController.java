@@ -28,7 +28,8 @@ public class ReviewController {
             Instant createdAt) {
     }
 
-    public record StatusView(String mode, String pauseReason, Instant pausedUntil, long autoLikesToday,
+    /** Copilot vs auto-swipe is the phone's switch, so it is not here; the phone shows it in its status line. */
+    public record StatusView(String pauseReason, Instant pausedUntil, long autoLikesToday, int maxAutoLikesPerDay,
             String aiProvider, boolean aiConfigured, String model) {
     }
 
@@ -65,10 +66,10 @@ public class ReviewController {
     @GetMapping("/status")
     public StatusView status() {
         var pause = policy.currentPause();
-        return new StatusView(policy.autoLikeEnabled() ? "auto-like" : "copilot",
+        return new StatusView(
                 pause.map(PolicyEngine.Pause::reason).orElse(null),
                 pause.map(PolicyEngine.Pause::until).orElse(null),
-                policy.autoLikesToday(), ai.provider(), ai.isConfigured(), ai.model());
+                policy.autoLikesToday(), policy.maxAutoLikesPerDay(), ai.provider(), ai.isConfigured(), ai.model());
     }
 
     @PostMapping("/resume")

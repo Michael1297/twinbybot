@@ -390,7 +390,7 @@ journalctl -u twinby-bot -f        # логи
 2. «Адрес сервера» — например `https://bot.example.com/twinby-bot` или `http://203.0.113.10:8080`.
 3. «Токен устройства» — та же строка из 48 символов. Удобнее не перепечатывать, а передать её себе
    через менеджер паролей и вставить.
-4. «Сохранить» — под кнопками появится JSON со `"mode":"copilot"`. Если `Неверный токен устройства` —
+4. «Сохранить» — под кнопками появится JSON с `"aiConfigured":true`. Если `Неверный токен устройства` —
    строки на сервере и в телефоне не совпадают.
 
 ## 4. Проверить с компьютера
@@ -408,7 +408,7 @@ $token = Get-Content "$env:USERPROFILE\twinby-bot\token.txt"
 Invoke-RestMethod -Uri http://localhost:8080/api/v1/status -Headers @{ 'X-Device-Token' = $token }
 ```
 
-Ожидаемый ответ — `{"mode":"copilot", ... "aiProvider":"openai","aiConfigured":true ...}`. В Tomcat добавьте путь
+Ожидаемый ответ — `{"pauseReason":null, ... "aiProvider":"openai","aiConfigured":true ...}`. В Tomcat добавьте путь
 приложения: `http://localhost:8080/twinby-bot/api/v1/status`.
 
 ## Сменить токен

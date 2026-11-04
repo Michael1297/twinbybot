@@ -51,7 +51,7 @@ final class ActionExecutor {
     private void gesture(DeviceAction action) {
         AutoSwipeService swiper = AutoSwipeService.instance();
         if (!settings.autoSwipe() || swiper == null) {
-            // Copilot mode on the phone: the server's auto-like setting alone never makes the phone swipe.
+            // The switch is off or the gesture service is not running: never swipe, whatever the server sent.
             Log.i(TAG, "Ignoring " + action.type + ": auto-swipe is off on this phone");
             return;
         }

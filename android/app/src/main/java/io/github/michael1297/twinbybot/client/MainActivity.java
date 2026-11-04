@@ -53,7 +53,9 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         services.setText("Чтение экрана: " + (isEnabled(ObserverService.class) ? "включено ✅" : "выключено ❌")
-                + "\nАвтосвайп: " + (isEnabled(AutoSwipeService.class) ? "включён ⚠️" : "выключен"));
+                + "\nСервис автосвайпа: " + (isEnabled(AutoSwipeService.class) ? "включён ⚠️" : "выключен")
+                + "\nПереключатель автосвайпа: " + (settings.autoSwipe() ? "вкл" : "выкл")
+                + "\nПоследний жест: " + AutoSwipeService.lastResult());
     }
 
     @Override
@@ -107,7 +109,8 @@ public class MainActivity extends Activity {
         autoSwipe.setOnCheckedChangeListener(this::onAutoSwipeChanged);
         column.addView(autoSwipe);
         column.addView(label("Twinby распознаёт программные жесты и сервис с правом жестов. "
-                + "Нужно ещё включить «TwinbyBot: автосвайп» в специальных возможностях и auto-like на сервере."));
+                + "Нужно ещё включить «TwinbyBot: автосвайп» в специальных возможностях. "
+                + "Выключенный переключатель — подсказки вместо свайпов."));
 
         serverStatus = new TextView(this);
         serverStatus.setPadding(0, padding, 0, 0);
