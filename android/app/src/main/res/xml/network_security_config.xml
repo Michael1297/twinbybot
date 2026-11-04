@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bot server runs on an internet-facing VM: HTTPS only, certificates from the system store
-     (e.g. Let's Encrypt). The device token and screen text never travel in clear text. -->
+<!-- Both http:// and https:// server addresses work; the scheme in the app's settings decides.
+     Over plain http the device token and screen text travel unencrypted, so prefer https on an
+     internet-facing server. Only system certificates are trusted (e.g. Let's Encrypt). -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="false">
+    <base-config cleartextTrafficPermitted="true">
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

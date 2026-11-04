@@ -5,6 +5,7 @@ target/
 .kotlin
 
 ### IntelliJ IDEA ###
+/android/.idea/
 /.idea
 .idea/modules.xml
 .idea/jarRepositories.xml
@@ -48,3 +49,4 @@ build/
 .gradle/
 local.properties
 .cxx/
+

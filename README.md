@@ -50,12 +50,14 @@ java -jar target/twinby-bot.jar          # http://localhost:8080
    ```
 
    (на systemd-установках вместо этого — `Environment=` в unit-файле Tomcat).
-3. `cp target/twinby-bot.war $CATALINA_BASE/webapps/` → приложение по адресу `https://<хост>/twinby-bot/`.
+3. `cp target/twinby-bot.war $CATALINA_BASE/webapps/` → приложение по адресу `http://<хост>:8080/twinby-bot/`.
    Чтобы было в корне — назовите файл `ROOT.war`.
-4. **HTTPS обязателен**: Android-клиент не ходит по `http`. Варианты — Nginx/Caddy перед Tomcat с сертификатом
-   Let's Encrypt (нужен домен, подойдёт бесплатный вроде DuckDNS), или HTTPS-коннектор в `server.xml` Tomcat.
-   Снаружи открыть только 443; порт 8080 Tomcat — закрыть файрволом.
-5. Проверка: `curl -H "X-Device-Token: $TWINBY_DEVICE_TOKEN" https://<хост>/twinby-bot/api/v1/status`.
+4. HTTP или HTTPS — на ваш выбор, клиент умеет оба. По `http` токен и текст экрана идут через интернет
+   открытым текстом, поэтому для постоянной работы лучше HTTPS: Nginx/Caddy перед Tomcat с сертификатом
+   Let's Encrypt (нужен домен, подойдёт бесплатный вроде DuckDNS) или HTTPS-коннектор в `server.xml` Tomcat;
+   тогда снаружи открыт только 443, а 8080 закрыт файрволом.
+5. Проверка: `curl -H "X-Device-Token: $TWINBY_DEVICE_TOKEN" http://<хост>:8080/twinby-bot/api/v1/status`
+   (или `https://<хост>/twinby-bot/...`).
 
 **Передеплой**: sqlite-jdbc загружает нативную библиотеку, и горячий redeploy war в работающем Tomcat может
 упасть с `UnsatisfiedLinkError ... already loaded in another classloader`. Обновляйте с перезапуском Tomcat

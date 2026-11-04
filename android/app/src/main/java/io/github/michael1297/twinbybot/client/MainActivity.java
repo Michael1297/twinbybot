@@ -22,6 +22,7 @@ import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.Switch;
 import android.widget.TextView;
+import android.widget.Toast;
 
 /** Connection settings, service state, server status and the resume button. Layout built in code. */
 public class MainActivity extends Activity {
@@ -65,7 +66,7 @@ public class MainActivity extends Activity {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(padding, padding, padding, padding);
 
-        column.addView(label("Адрес сервера (только https, с путём приложения в Tomcat)"));
+        column.addView(label("Адрес сервера (http:// или https://, с путём приложения в Tomcat)"));
         serverUrl = new EditText(this);
         serverUrl.setText(settings.serverUrl());
         serverUrl.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -80,13 +81,16 @@ public class MainActivity extends Activity {
 
         column.addView(button("Сохранить", () -> {
             String url = serverUrl.getText().toString().trim();
-            if (!url.startsWith("https://")) {
-                serverStatus.setText("Адрес должен начинаться с https://");
+            if (!BotSettings.isValidUrl(url)) {
+                serverStatus.setText("Адрес должен начинаться с http:// или https://");
                 return;
             }
             settings.setServerUrl(url);
             settings.setDeviceToken(token.getText().toString());
             refreshStatus();
+            if (settings.isCleartext()) {
+                Toast.makeText(this, "http: токен и текст экрана идут без шифрования", Toast.LENGTH_LONG).show();
+            }
         }));
 
         services = new TextView(this);
