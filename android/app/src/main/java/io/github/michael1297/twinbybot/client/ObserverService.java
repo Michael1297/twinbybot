@@ -119,11 +119,22 @@ public class ObserverService extends AccessibilityService {
         boolean canSwipe = settings.autoSwipe() && AutoSwipeService.instance() != null;
         boolean closeAds = canSwipe && settings.closeAds();
 
+        // With the screenshot service enabled, the observation goes out with a picture of the screen.
+        ScreenshotService shooter = ScreenshotService.instance();
+        if (shooter == null) {
+            send(snapshot, canSwipe, closeAds, window, null);
+        } else {
+            shooter.capture(shot -> send(snapshot, canSwipe, closeAds, window, shot));
+        }
+    }
+
+    private void send(Snapshot snapshot, boolean canSwipe, boolean closeAds, String window,
+            ScreenshotService.Shot shot) {
         network.execute(() -> {
             ObserveResponse response = null;
             Exception error = null;
             try {
-                response = api.observe(snapshot, canSwipe, closeAds, window);
+                response = api.observe(snapshot, canSwipe, closeAds, window, shot);
             } catch (Exception e) {
                 error = e;
             }

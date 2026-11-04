@@ -9,6 +9,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 import org.json.JSONException;
+import org.json.JSONObject;
 
 /** Blocking HTTP calls to the TwinbyBot server; call off the main thread. */
 public final class BotApi {
@@ -25,10 +26,15 @@ public final class BotApi {
         this.settings = settings;
     }
 
-    public ObserveResponse observe(Snapshot snapshot, boolean autoSwipe, boolean closeAds, String activity)
-            throws IOException {
+    /** @param shot screenshot to attach, or null */
+    public ObserveResponse observe(Snapshot snapshot, boolean autoSwipe, boolean closeAds, String activity,
+            ScreenshotService.Shot shot) throws IOException {
         try {
-            String body = snapshot.toJson(settings.deviceId(), autoSwipe, closeAds, activity).toString();
+            JSONObject json = snapshot.toJson(settings.deviceId(), autoSwipe, closeAds, activity);
+            if (shot != null) {
+                json.put("screenshotBase64", shot.base64).put("screenshotMime", shot.mime);
+            }
+            String body = json.toString();
             return ObserveResponse.parse(request("POST", "/api/v1/observe", body));
         } catch (JSONException e) {
             throw new ApiException("Некорректный JSON: " + e.getMessage());

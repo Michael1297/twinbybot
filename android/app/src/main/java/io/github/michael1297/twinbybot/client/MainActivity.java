@@ -55,7 +55,10 @@ public class MainActivity extends Activity {
         services.setText("Чтение экрана: " + (isEnabled(ObserverService.class) ? "включено ✅" : "выключено ❌")
                 + "\nСервис автосвайпа: " + (isEnabled(AutoSwipeService.class) ? "включён ⚠️" : "выключен")
                 + "\nПереключатель автосвайпа: " + (settings.autoSwipe() ? "вкл" : "выкл")
-                + "\nПоследний жест: " + AutoSwipeService.lastResult());
+                + "\nПоследний жест: " + AutoSwipeService.lastResult()
+                + "\nСкриншоты анкет: " + (isEnabled(ScreenshotService.class)
+                        ? "включены, последний — " + ScreenshotService.lastResult()
+                        : "выключены (сервис «TwinbyBot: скриншоты анкет»)"));
     }
 
     @Override

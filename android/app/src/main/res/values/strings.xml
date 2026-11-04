@@ -7,4 +7,7 @@
 
     <string name="swipe_service_label">TwinbyBot: автосвайп (риск бана)</string>
     <string name="swipe_service_description">Делает свайпы в Twinby по команде сервера. Twinby распознаёт такие жесты; включайте, только если готовы рискнуть аккаунтом.</string>
+
+    <string name="screenshot_service_label">TwinbyBot: скриншоты анкет</string>
+    <string name="screenshot_service_description">Делает снимок экрана Twinby и отправляет его на ваш сервер вместе с текстом, чтобы ИИ оценивал анкету и по фото. Нужен Android 11 или новее. Ничего не нажимает.</string>
 </resources>

@@ -81,9 +81,10 @@ twinby:
   # Required, at least 24 characters: the server is reachable from the internet.
   device-token: ${TWINBY_DEVICE_TOKEN:}
   ai:
-    # Attach screenshots to the scoring request. Only for providers with vision (OpenAI, Anthropic);
-    # DeepSeek's chat API is text-only. The Android client does not send screenshots yet anyway.
-    send-images: false
+    # Attach the phone's screenshot to the profile-scoring request, so photos count too. Needs a model with vision
+    # (OpenAI, Anthropic, most OpenRouter models; not DeepSeek's own API) and the "TwinbyBot: screenshots" service
+    # enabled on the phone. Without a screenshot the profile is scored by its text, as before.
+    send-images: ${AI_SEND_IMAGES:false}
     # Model for chat drafts (openers and replies), e.g. a stronger one than for scoring profiles.
     # Same provider and key as above; empty = the provider's model (OPENAI_MODEL / ANTHROPIC_MODEL / DEEPSEEK_MODEL).
     chat-model: ${AI_CHAT_MODEL:}
