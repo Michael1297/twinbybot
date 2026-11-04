@@ -14,14 +14,21 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
+import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.screen.Screen;
 
 /**
  * Pulls name, age and bio out of the feed card's Semantics text.
- * Labels come from the strings shipped in Twinby 2.5.0; they need checking against real dumps from a device.
+ * The feed keeps the next card rendered under the current one, so the screen holds two profiles; only text from
+ * the subtree of the card whose header ("Name, 27") is read first is used. Labels come from the strings shipped in
+ * Twinby 2.5.0; they need checking against real dumps from a device.
  */
 @Component
 public class ProfileExtractor {
+
+    /** First "Name, age" on screen: the node holding the age, and the line(s) that make up the header. */
+    private record Header(int node, String name, int age, List<String> lines) {
+    }
 
     private static final Pattern NAME_AGE =
             Pattern.compile("^(\\p{Lu}[\\p{L}\\- ]{0,30}?),?\\s+(\\d{2})(?:\\s+(?:лет|год|года))?$");
@@ -38,40 +45,99 @@ public class ProfileExtractor {
     private static final int FINGERPRINT_BIO_CHARS = 300;
 
     public Optional<ProfileCard> extract(Screen screen) {
-        List<String> lines = screen.lines();
-        String name = null;
-        Integer age = null;
-        int headerIndex = -1;
-
-        for (int i = 0; i < lines.size() && name == null; i++) {
-            Matcher m = NAME_AGE.matcher(lines.get(i));
-            if (m.matches()) {
-                name = m.group(1).strip();
-                age = Integer.valueOf(m.group(2));
-                headerIndex = i;
-            } else if (i + 1 < lines.size() && isNameLike(lines.get(i))) {
-                Matcher next = AGE_ONLY.matcher(lines.get(i + 1));
-                if (next.matches()) {
-                    name = lines.get(i);
-                    age = Integer.valueOf(next.group(1));
-                    headerIndex = i + 1;
+        List<UiNode> nodes = screen.nodes();
+        // Nodes holding an age: one per profile card on screen.
+        List<Integer> anchors = new ArrayList<>();
+        Header header = null;
+        for (int i = 0; i < nodes.size(); i++) {
+            List<String> lines = Screen.linesOf(nodes.get(i));
+            for (int k = 0; k < lines.size(); k++) {
+                String line = lines.get(k);
+                Matcher nameAge = NAME_AGE.matcher(line);
+                Matcher ageOnly = AGE_ONLY.matcher(line);
+                if (nameAge.matches()) {
+                    anchors.add(i);
+                    if (header == null) {
+                        header = new Header(i, nameAge.group(1).strip(), Integer.parseInt(nameAge.group(2)),
+                                List.of(line));
+                    }
+                    break;
+                }
+                if (ageOnly.matches()) {
+                    anchors.add(i);
+                    String nameLine = lineBefore(nodes, i, k);
+                    if (header == null && nameLine != null && isNameLike(nameLine)) {
+                        header = new Header(i, nameLine, Integer.parseInt(ageOnly.group(1)), List.of(nameLine, line));
+                    }
+                    break;
                 }
             }
         }
-        if (name == null) {
+        if (header == null) {
             return Optional.empty();
         }
 
+        List<String> cardLines = cardLines(screen, header, anchors);
+        List<String> headerLines = new ArrayList<>(header.lines());
         List<String> bioLines = new ArrayList<>();
-        for (int i = headerIndex + 1; i < lines.size(); i++) {
-            String line = lines.get(i);
+        for (String line : cardLines) {
+            if (headerLines.remove(line)) {
+                continue;
+            }
             if (!CHROME.contains(line.toLowerCase(Locale.ROOT)) && !NOISE.matcher(line).matches()) {
                 bioLines.add(line);
             }
         }
         String bio = String.join("\n", bioLines);
-        String rawText = String.join("\n", lines);
-        return Optional.of(new ProfileCard(name, age, bio, compatibility(lines), rawText, fingerprint(name, age, bio)));
+        Integer compatibility = compatibility(cardLines);
+        if (compatibility == null) {
+            compatibility = compatibility(screen.lines());
+        }
+        return Optional.of(new ProfileCard(header.name(), header.age(), bio, compatibility,
+                String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
+    }
+
+    /**
+     * Text of the header's card. With the full tree: climb from the header while the parent's subtree still holds
+     * no other profile. Without it (older clients sent only text nodes): from the header to the next profile.
+     */
+    private static List<String> cardLines(Screen screen, Header header, List<Integer> anchors) {
+        int from = header.node();
+        int to;
+        if (screen.parentOf(from) < 0) {
+            to = anchors.stream().filter(a -> a > header.node()).findFirst().orElse(screen.nodes().size());
+        } else {
+            int card = from;
+            while (screen.parentOf(card) >= 0 && anchorsIn(screen, screen.parentOf(card), anchors) <= 1) {
+                card = screen.parentOf(card);
+            }
+            from = card;
+            to = screen.subtreeEnd(card);
+        }
+        List<String> lines = new ArrayList<>();
+        for (int i = from; i < to; i++) {
+            lines.addAll(Screen.linesOf(screen.nodes().get(i)));
+        }
+        return lines;
+    }
+
+    private static long anchorsIn(Screen screen, int subtreeRoot, List<Integer> anchors) {
+        int end = screen.subtreeEnd(subtreeRoot);
+        return anchors.stream().filter(a -> a >= subtreeRoot && a < end).count();
+    }
+
+    /** The line just before line {@code k} of node {@code i}: in the same node, or the last line of a text node above. */
+    private static String lineBefore(List<UiNode> nodes, int i, int k) {
+        if (k > 0) {
+            return Screen.linesOf(nodes.get(i)).get(k - 1);
+        }
+        for (int j = i - 1; j >= 0; j--) {
+            List<String> lines = Screen.linesOf(nodes.get(j));
+            if (!lines.isEmpty()) {
+                return lines.get(lines.size() - 1);
+            }
+        }
+        return null;
     }
 
     private static boolean isNameLike(String line) {

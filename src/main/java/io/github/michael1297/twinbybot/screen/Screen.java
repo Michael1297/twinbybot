@@ -14,16 +14,60 @@ public final class Screen {
     private final ObserveRequest request;
     private final List<String> lines;
     private final String lowerText;
+    private final int[] parents;
 
     public Screen(ObserveRequest request) {
         this.request = request;
         this.lines = request.nodes().stream()
-                .map(UiNode::label)
-                .flatMap(String::lines)
+                .flatMap(node -> linesOf(node).stream())
+                .toList();
+        this.lowerText = String.join("\n", lines).toLowerCase(Locale.ROOT);
+        this.parents = parentsByDepth(request.nodes());
+    }
+
+    /** Non-empty, stripped lines of one node's text and description. */
+    public static List<String> linesOf(UiNode node) {
+        return node.label().lines()
                 .map(String::strip)
                 .filter(line -> !line.isEmpty())
                 .toList();
-        this.lowerText = String.join("\n", lines).toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * The tree comes flattened in pre-order with depths, so a node's parent is the closest earlier node one level up.
+     * Older clients sent only nodes with text, so parents may be missing ({@code -1}).
+     */
+    private static int[] parentsByDepth(List<UiNode> nodes) {
+        int[] parents = new int[nodes.size()];
+        for (int i = 0; i < nodes.size(); i++) {
+            parents[i] = -1;
+            for (int j = i - 1; j >= 0; j--) {
+                if (nodes.get(j).depth() == nodes.get(i).depth() - 1) {
+                    parents[i] = j;
+                    break;
+                }
+                if (nodes.get(j).depth() < nodes.get(i).depth() - 1) {
+                    break;
+                }
+            }
+        }
+        return parents;
+    }
+
+    /** Index of the node's parent, or {@code -1} for a root or when the client did not send it. */
+    public int parentOf(int index) {
+        return parents[index];
+    }
+
+    /** Exclusive end of the node's subtree in the pre-order list: its descendants are {@code index+1 .. end-1}. */
+    public int subtreeEnd(int index) {
+        List<UiNode> nodes = request.nodes();
+        int depth = nodes.get(index).depth();
+        int end = index + 1;
+        while (end < nodes.size() && nodes.get(end).depth() > depth) {
+            end++;
+        }
+        return end;
     }
 
     public ObserveRequest request() {

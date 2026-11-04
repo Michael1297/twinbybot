@@ -92,6 +92,9 @@ twinby:
       Пишу коротко и дружелюбно, без шаблонных комплиментов внешности,
       цепляюсь за детали из анкеты.
     history-limit: 20
+  debug:
+    # Save every observation to $TWINBY_HOME/dumps (last 100) to tune recognition; holds other people's data
+    dump-screens: ${TWINBY_DUMP_SCREENS:false}
   policy:
     # Auto-swipe is switched on and off only in the Android app ("Allow auto-swipe" + the auto-swipe service);
     # the server swipes for a phone that asks for it, within these limits, and gives hints otherwise.

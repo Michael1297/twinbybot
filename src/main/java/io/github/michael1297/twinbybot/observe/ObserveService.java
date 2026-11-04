@@ -32,20 +32,23 @@ public class ObserveService {
     private final FeedAdvisor feed;
     private final ChatAdvisor chat;
     private final Notifier notifier;
+    private final ScreenDumper dumper;
 
     public ObserveService(ScreenClassifier classifier, PolicyEngine policy, FeedAdvisor feed, ChatAdvisor chat,
-            Notifier notifier) {
+            Notifier notifier, ScreenDumper dumper) {
         this.classifier = classifier;
         this.policy = policy;
         this.feed = feed;
         this.chat = chat;
         this.notifier = notifier;
+        this.dumper = dumper;
     }
 
     public ObserveResponse observe(ObserveRequest request) {
         Screen screen = new Screen(request);
         ScreenType type = classifier.classify(screen);
         log.debug("device={} screen={}", request.deviceId(), type);
+        dumper.dump(request, type);
 
         Optional<Duration> stopFor = PolicyEngine.pauseFor(type);
         if (stopFor.isPresent()) {

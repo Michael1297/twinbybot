@@ -7,12 +7,13 @@ import android.graphics.Rect;
 import android.view.accessibility.AccessibilityNodeInfo;
 
 /**
- * Flattens the accessibility tree (for Flutter apps: the Semantics tree) in pre-order.
- * Nodes without text, description or input are skipped to keep the payload small.
+ * Flattens the accessibility tree (for Flutter apps: the Semantics tree) in pre-order, with each node's depth.
+ * Containers without text are kept too: the server rebuilds the tree from depths to tell which text belongs to
+ * which card (the feed keeps the next card rendered under the current one).
  */
 final class ScreenReader {
 
-    private static final int MAX_NODES = 600;
+    private static final int MAX_NODES = 1500;
     private static final int MAX_DEPTH = 40;
 
     private ScreenReader() {
@@ -34,14 +35,12 @@ final class ScreenReader {
         }
         String text = nonBlank(node.getText());
         String description = nonBlank(node.getContentDescription());
-        if (text != null || description != null || node.isEditable()) {
-            Rect b = new Rect();
-            node.getBoundsInScreen(b);
-            CharSequence className = node.getClassName();
-            out.add(new UiNode(text, description, className == null ? null : className.toString(),
-                    b.left, b.top, b.right, b.bottom,
-                    node.isClickable(), node.isEditable(), node.isSelected(), depth));
-        }
+        Rect b = new Rect();
+        node.getBoundsInScreen(b);
+        CharSequence className = node.getClassName();
+        out.add(new UiNode(text, description, className == null ? null : className.toString(),
+                b.left, b.top, b.right, b.bottom,
+                node.isClickable(), node.isEditable(), node.isSelected(), depth));
         for (int i = 0; i < node.getChildCount(); i++) {
             AccessibilityNodeInfo child = node.getChild(i);
             if (child == null) {
