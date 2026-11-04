@@ -8,7 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import io.github.michael1297.twinbybot.ai.OpenAiClient;
+import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.ai.ProfileScore;
 import io.github.michael1297.twinbybot.ai.ProfileScorer;
 import io.github.michael1297.twinbybot.device.DeviceAction;
@@ -58,7 +58,7 @@ public class FeedAdvisor {
             ProfileScore score;
             try {
                 score = scorer.score(card.get(), screenshotOf(screen));
-            } catch (OpenAiClient.OpenAiException e) {
+            } catch (AiClient.AiException e) {
                 log.warn("Scoring failed for {}: {}", profile.getName(), e.getMessage());
                 return List.of(DeviceAction.notify("ai-error", "ИИ недоступен", e.getMessage()));
             }
@@ -82,13 +82,13 @@ public class FeedAdvisor {
         return List.of(DeviceAction.notify(ref, hintTitle(profile, decision), hintText(decision)));
     }
 
-    private static OpenAiClient.Image screenshotOf(Screen screen) {
+    private static AiClient.Image screenshotOf(Screen screen) {
         String base64 = screen.request().screenshotBase64();
         if (base64 == null || base64.isBlank()) {
             return null;
         }
         String mime = screen.request().screenshotMime() == null ? "image/png" : screen.request().screenshotMime();
-        return new OpenAiClient.Image(mime, base64);
+        return new AiClient.Image(mime, base64);
     }
 
     static String hintTitle(Profile profile, Decision decision) {

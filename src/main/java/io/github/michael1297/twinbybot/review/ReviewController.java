@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import io.github.michael1297.twinbybot.ai.OpenAiClient;
+import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.chat.DraftRepository;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.profile.DecisionRepository;
@@ -29,20 +29,20 @@ public class ReviewController {
     }
 
     public record StatusView(String mode, String pauseReason, Instant pausedUntil, long autoLikesToday,
-            boolean openAiConfigured, String model) {
+            String aiProvider, boolean aiConfigured, String model) {
     }
 
     private final DecisionRepository decisions;
     private final DraftRepository drafts;
     private final PolicyEngine policy;
-    private final OpenAiClient openAi;
+    private final AiClient ai;
 
     public ReviewController(DecisionRepository decisions, DraftRepository drafts, PolicyEngine policy,
-            OpenAiClient openAi) {
+            AiClient ai) {
         this.decisions = decisions;
         this.drafts = drafts;
         this.policy = policy;
-        this.openAi = openAi;
+        this.ai = ai;
     }
 
     @GetMapping("/decisions")
@@ -68,7 +68,7 @@ public class ReviewController {
         return new StatusView(policy.autoLikeEnabled() ? "auto-like" : "copilot",
                 pause.map(PolicyEngine.Pause::reason).orElse(null),
                 pause.map(PolicyEngine.Pause::until).orElse(null),
-                policy.autoLikesToday(), openAi.isConfigured(), openAi.model());
+                policy.autoLikesToday(), ai.provider(), ai.isConfigured(), ai.model());
     }
 
     @PostMapping("/resume")

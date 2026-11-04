@@ -1,7 +1,8 @@
 # TwinbyBot
 
-Копилот для Twinby: сервис на Spring Boot получает от телефона то, что сейчас на экране, и с помощью OpenAI
-оценивает анкеты и пишет черновики сообщений. **По умолчанию сам ничего не нажимает и не отправляет**:
+Копилот для Twinby: сервис на Spring Boot получает от телефона то, что сейчас на экране, и с помощью LLM
+(DeepSeek, OpenAI, Anthropic Claude или любой OpenAI-совместимый — через Spring AI) оценивает анкеты и пишет
+черновики сообщений. **По умолчанию сам ничего не нажимает и не отправляет**:
 подсказка приходит уведомлением, черновик копируется в буфер, лайк и отправку делает человек.
 
 Почему так — см. [docs/recon-phase0.md](docs/recon-phase0.md): в Twinby 2.5.0 есть антибот-модуль
@@ -22,10 +23,15 @@ War тоже запускается через `java -jar` (встроенный
 | Переменная | Что | По умолчанию |
 |---|---|---|
 | `TWINBY_DEVICE_TOKEN` | **обязательно**, ≥ 24 символов (`openssl rand -hex 24`); без него сервер не стартует | — |
-| `OPENAI_API_KEY` | ключ OpenAI | — |
-| `OPENAI_MODEL` | модель | `gpt-4o-mini` |
+| `AI_PROVIDER` | кто отвечает: `deepseek`, `openai`, `anthropic` | `openai` |
+| `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | для `deepseek` | — / `deepseek-chat` |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
+| `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | для `anthropic` | — / `claude-opus-5-5` (дешевле — `claude-haiku-5-5`) |
 | `TWINBY_HOME` | каталог данных: `twinby-bot.db` и необязательный `application.yml` | `~/twinby-bot` пользователя, под которым запущен java/Tomcat |
 | `TWINBY_DB` | путь к файлу БД, если не в `TWINBY_HOME` | `$TWINBY_HOME/twinby-bot.db` |
+
+Провайдеры, где взять ключи, цены, примеры `start.bat` / `start.sh` для каждого —
+[docs/ai-providers.md](docs/ai-providers.md).
 
 Критерии отбора, стиль переписки и лимиты — блок `twinby` в
 [application.yml](src/main/resources/application.yml). Переопределять их удобно в `$TWINBY_HOME/application.yml`
@@ -85,7 +91,7 @@ java -jar target/twinby-bot.jar          # http://localhost:8080
 | Метод | Что делает |
 |---|---|
 | `POST /api/v1/observe` | Телефон присылает дерево Semantics (+ скриншот, если есть), получает действия |
-| `GET /api/v1/status` | Режим, пауза, сколько автолайков сегодня, настроен ли OpenAI |
+| `GET /api/v1/status` | Режим, пауза, сколько автолайков сегодня, провайдер ИИ, модель и задан ли ключ |
 | `POST /api/v1/resume` | Снять паузу после блокировки/капчи/верификации |
 | `GET /api/v1/decisions?limit=50` | Последние решения по анкетам с причинами |
 | `GET /api/v1/drafts?limit=50` | Последние черновики сообщений |
@@ -99,7 +105,7 @@ java -jar target/twinby-bot.jar          # http://localhost:8080
 ```
 observe ─► ScreenClassifier ─► лимит/блок/капча? ─► PolicyEngine.pause + STOP
                 │
-                ├─ FEED  ─► ProfileExtractor ─► правила (возраст, стоп-слова) ─► ProfileScorer (OpenAI) ─► подсказка / свайп
+                ├─ FEED  ─► ProfileExtractor ─► правила (возраст, стоп-слова) ─► ProfileScorer (LLM) ─► подсказка / свайп
                 ├─ MATCH ─► последний лайкнутый профиль ─► ConversationAgent: первое сообщение
                 └─ CHAT  ─► ChatScreenParser ─► история в SQLite ─► ConversationAgent: ответ или «ответьте сами»
 ```

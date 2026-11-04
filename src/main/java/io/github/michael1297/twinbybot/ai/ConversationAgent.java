@@ -6,7 +6,7 @@ import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 
 import io.github.michael1297.twinbybot.chat.ChatMessage;
 import io.github.michael1297.twinbybot.config.BotProperties;
@@ -19,25 +19,23 @@ public class ConversationAgent {
     public record Suggestion(String message, boolean handoff, String handoffReason) {
     }
 
-    private static final Map<String, Object> SCHEMA = Map.of(
-            "type", "object",
-            "properties", Map.of(
-                    "message", Map.of("type", "string"),
-                    "handoff", Map.of("type", "boolean"),
-                    "handoffReason", Map.of("type", "string")),
-            "required", List.of("message", "handoff", "handoffReason"),
-            "additionalProperties", false);
+    /** The model's answer; described to the model as a JSON schema. */
+    public record Answer(
+            @JsonPropertyDescription("The draft message") String message,
+            @JsonPropertyDescription("True if the person should answer themselves") boolean handoff,
+            @JsonPropertyDescription("Why the person should answer; empty if handoff is false") String handoffReason) {
+    }
 
     /** Topics where the person should take over, whatever the model says. */
     private static final List<String> HANDOFF_MARKERS = List.of(
             "телефон", "номер", "встрет", "свидан", "созвон", "позвон", "телеграм", "whatsapp", "ватсап",
             "инстаграм", "инсту", "instagram", "ты бот", "вы бот", "нейросет", "chatgpt", "гпт");
 
-    private final OpenAiClient openAi;
+    private final AiClient ai;
     private final BotProperties.Conversation props;
 
-    public ConversationAgent(OpenAiClient openAi, BotProperties properties) {
-        this.openAi = openAi;
+    public ConversationAgent(AiClient ai, BotProperties properties) {
+        this.ai = ai;
         this.props = properties.conversation();
     }
 
@@ -47,17 +45,16 @@ public class ConversationAgent {
      */
     public Suggestion draft(String peerName, Profile peerProfile, List<ChatMessage> history) {
         String system = Prompts.render("conversation.md", Map.of("persona", props.persona()));
-        JsonNode answer = openAi.completeJson(system, List.of(new OpenAiClient.Text(describe(peerName, peerProfile,
-                history))), "chat_draft", SCHEMA);
+        Answer answer = ai.complete(system, describe(peerName, peerProfile, history), List.of(), Answer.class);
 
-        boolean handoff = answer.path("handoff").asBoolean();
-        String reason = answer.path("handoffReason").asText("");
+        boolean handoff = answer.handoff();
+        String reason = answer.handoffReason() == null ? "" : answer.handoffReason();
         String marker = lastIncomingMarker(history);
         if (marker != null && !handoff) {
             handoff = true;
             reason = "В сообщении собеседника: «" + marker + "»";
         }
-        return new Suggestion(answer.path("message").asText(), handoff, reason);
+        return new Suggestion(answer.message() == null ? "" : answer.message(), handoff, reason);
     }
 
     static String lastIncomingMarker(List<ChatMessage> history) {

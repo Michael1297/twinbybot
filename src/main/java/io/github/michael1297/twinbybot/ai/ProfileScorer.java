@@ -1,13 +1,12 @@
 package io.github.michael1297.twinbybot.ai;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 
 import io.github.michael1297.twinbybot.config.BotProperties;
 import io.github.michael1297.twinbybot.profile.Decision;
@@ -18,46 +17,43 @@ import io.github.michael1297.twinbybot.profile.Verdict;
 @Component
 public class ProfileScorer {
 
-    private static final Map<String, Object> SCHEMA = Map.of(
-            "type", "object",
-            "properties", Map.of(
-                    "verdict", Map.of("type", "string", "enum", List.of("LIKE", "SKIP")),
-                    "score", Map.of("type", "integer"),
-                    "reasons", Map.of("type", "array", "items", Map.of("type", "string")),
-                    "redFlags", Map.of("type", "array", "items", Map.of("type", "string"))),
-            "required", List.of("verdict", "score", "reasons", "redFlags"),
-            "additionalProperties", false);
-
-    private final OpenAiClient openAi;
-    private final BotProperties.Scoring props;
-
-    public ProfileScorer(OpenAiClient openAi, BotProperties properties) {
-        this.openAi = openAi;
-        this.props = properties.scoring();
+    /** The model's answer; described to the model as a JSON schema. */
+    public record Answer(
+            @JsonPropertyDescription("LIKE or SKIP") String verdict,
+            @JsonPropertyDescription("How well the profile matches the criteria, 0-100") int score,
+            @JsonPropertyDescription("1-3 short reasons in Russian") List<String> reasons,
+            @JsonPropertyDescription("Signs of fake, spam, ads, minors; empty if none") List<String> redFlags) {
     }
 
-    public ProfileScore score(ProfileCard card, OpenAiClient.Image screenshot) {
+    private final AiClient ai;
+    private final BotProperties.Scoring props;
+    private final boolean sendImages;
+
+    public ProfileScorer(AiClient ai, BotProperties properties) {
+        this.ai = ai;
+        this.props = properties.scoring();
+        this.sendImages = properties.ai().sendImages();
+    }
+
+    public ProfileScore score(ProfileCard card, AiClient.Image screenshot) {
         ProfileScore byRules = applyRules(card);
         if (byRules != null) {
             return byRules;
         }
 
-        List<OpenAiClient.Part> parts = new ArrayList<>();
-        parts.add(new OpenAiClient.Text(describe(card)));
-        if (screenshot != null) {
-            parts.add(screenshot);
-        }
+        List<AiClient.Image> images = sendImages && screenshot != null ? List.of(screenshot) : List.of();
         String system = Prompts.render("profile-scoring.md", Map.of("criteria", props.criteria()));
-        JsonNode answer = openAi.completeJson(system, parts, "profile_score", SCHEMA);
+        Answer answer = ai.complete(system, describe(card), images, Answer.class);
 
-        int score = Math.max(0, Math.min(100, answer.path("score").asInt()));
-        Verdict verdict = Verdict.valueOf(answer.path("verdict").asText("SKIP"));
-        List<String> redFlags = strings(answer.path("redFlags"));
+        int score = Math.max(0, Math.min(100, answer.score()));
+        Verdict verdict = "LIKE".equalsIgnoreCase(answer.verdict()) ? Verdict.LIKE : Verdict.SKIP;
+        List<String> redFlags = answer.redFlags() == null ? List.of() : answer.redFlags();
         // The threshold and red flags are ours, not the model's call.
         if (verdict == Verdict.LIKE && (score < props.likeThreshold() || !redFlags.isEmpty())) {
             verdict = Verdict.SKIP;
         }
-        return new ProfileScore(verdict, score, strings(answer.path("reasons")), redFlags, Decision.Source.MODEL);
+        List<String> reasons = answer.reasons() == null ? List.of() : answer.reasons();
+        return new ProfileScore(verdict, score, reasons, redFlags, Decision.Source.MODEL);
     }
 
     ProfileScore applyRules(ProfileCard card) {
@@ -86,11 +82,5 @@ public class ProfileScorer {
         }
         sb.append("Анкета:\n").append(card.bio().isBlank() ? "(пусто)" : card.bio());
         return sb.toString();
-    }
-
-    private static List<String> strings(JsonNode array) {
-        List<String> out = new ArrayList<>();
-        array.forEach(node -> out.add(node.asText()));
-        return out;
     }
 }

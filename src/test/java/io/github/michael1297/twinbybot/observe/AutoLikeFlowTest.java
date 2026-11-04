@@ -9,6 +9,7 @@ import static org.mockito.Mockito.when;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,10 +18,9 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-
 import io.github.michael1297.twinbybot.Screens;
-import io.github.michael1297.twinbybot.ai.OpenAiClient;
+import io.github.michael1297.twinbybot.ai.AiClient;
+import io.github.michael1297.twinbybot.ai.ProfileScorer;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.ObserveResponse;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
@@ -45,16 +45,14 @@ class AutoLikeFlowTest {
     ObserveService observeService;
     @Autowired
     PolicyEngine policy;
-    @Autowired
-    ObjectMapper mapper;
 
     @MockitoBean
-    OpenAiClient openAi;
+    AiClient ai;
 
     @Test
     void swipesOncePerCardAndStopsAtDailyCap() throws Exception {
-        when(openAi.completeJson(anyString(), any(), eq("profile_score"), any())).thenReturn(mapper.readTree("""
-                {"verdict":"LIKE","score":90,"reasons":["ok"],"redFlags":[]}"""));
+        when(ai.complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class))).thenReturn(
+                new ProfileScorer.Answer("LIKE", 90, List.of("ok"), List.of()));
 
         ObserveResponse phoneCannotSwipe = observeService.observe(Screens.feedCard("Анна", 27, "Горы").request());
         ObserveResponse first = observeService.observe(Screens.feedCard("Анна", 27, "Горы").autoSwipe().request());

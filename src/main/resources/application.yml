@@ -20,6 +20,50 @@ spring:
   sql:
     init:
       mode: always
+  http:
+    client:
+      # Scoring and drafting wait for the model; Spring AI uses this HTTP client
+      connect-timeout: 10s
+      read-timeout: 90s
+
+  # AI via Spring AI. AI_PROVIDER picks the one provider that answers: openai | anthropic | deepseek.
+  # Anything OpenAI-compatible (OpenRouter, Groq, Together, a local Ollama, ...) works through
+  # AI_PROVIDER=openai with OPENAI_BASE_URL + OPENAI_API_KEY + OPENAI_MODEL of that service.
+  # Unset keys stay "not-set" so the server starts and /api/v1/status shows aiConfigured=false.
+  ai:
+    model:
+      chat: ${AI_PROVIDER:openai}
+      # Only chat is used; keep the other model types of the starters switched off
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+    retry:
+      # Spring AI retries transient errors (5xx, timeouts); keep it short, the phone is waiting
+      max-attempts: 2
+      backoff:
+        initial-interval: 2s
+    openai:
+      api-key: ${OPENAI_API_KEY:not-set}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      chat:
+        options:
+          model: ${OPENAI_MODEL:gpt-4o-mini}
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:not-set}
+      chat:
+        options:
+          model: ${ANTHROPIC_MODEL:claude-opus-5-5}
+          # Room for adaptive thinking before the JSON answer.
+          # temperature/top-p/top-k are cleared in AnthropicOptionsFix: current Claude models reject them.
+          max-tokens: 4096
+    deepseek:
+      api-key: ${DEEPSEEK_API_KEY:not-set}
+      chat:
+        options:
+          model: ${DEEPSEEK_MODEL:deepseek-chat}
 
 # Only for the jar; in Tomcat the port and HTTPS come from Tomcat's server.xml.
 server:
@@ -29,11 +73,10 @@ twinby:
   # Shared secret the Android client sends in the X-Device-Token header.
   # Required, at least 24 characters: the server is reachable from the internet.
   device-token: ${TWINBY_DEVICE_TOKEN:}
-  openai:
-    api-key: ${OPENAI_API_KEY:}
-    base-url: https://api.openai.com/v1
-    model: ${OPENAI_MODEL:gpt-4o-mini}
-    timeout: 60s
+  ai:
+    # Attach screenshots to the scoring request. Only for providers with vision (OpenAI, Anthropic);
+    # DeepSeek's chat API is text-only. The Android client does not send screenshots yet anyway.
+    send-images: false
   scoring:
     like-threshold: 75
     min-age: 18

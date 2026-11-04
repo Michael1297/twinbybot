@@ -26,11 +26,12 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.github.michael1297.twinbybot.Screens;
-import io.github.michael1297.twinbybot.ai.OpenAiClient;
+import io.github.michael1297.twinbybot.ai.AiClient;
+import io.github.michael1297.twinbybot.ai.ConversationAgent;
+import io.github.michael1297.twinbybot.ai.ProfileScorer;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.ObserveRequest;
 import io.github.michael1297.twinbybot.device.ObserveResponse;
@@ -63,18 +64,18 @@ class ObserveFlowTest {
     JdbcClient jdbc;
 
     @MockitoBean
-    OpenAiClient openAi;
+    AiClient ai;
 
     @BeforeEach
     void reset() throws Exception {
         for (String table : List.of("draft", "chat_message", "conversation", "decision", "profile", "app_state")) {
             jdbc.sql("delete from " + table).update();
         }
-        when(openAi.isConfigured()).thenReturn(true);
-        when(openAi.completeJson(anyString(), any(), eq("profile_score"), any())).thenReturn(json("""
-                {"verdict":"LIKE","score":88,"reasons":["Горы и походы — как у вас"],"redFlags":[]}"""));
-        when(openAi.completeJson(anyString(), any(), eq("chat_draft"), any())).thenReturn(json("""
-                {"message":"Алтай! Какой маршрут?","handoff":false,"handoffReason":""}"""));
+        when(ai.isConfigured()).thenReturn(true);
+        when(ai.complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class))).thenReturn(
+                new ProfileScorer.Answer("LIKE", 88, List.of("Горы и походы — как у вас"), List.of()));
+        when(ai.complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class))).thenReturn(
+                new ConversationAgent.Answer("Алтай! Какой маршрут?", false, ""));
     }
 
     @Test
@@ -99,7 +100,7 @@ class ObserveFlowTest {
             assertThat(action.text()).contains("Горы и походы");
         });
         assertThat(second.actions()).isEqualTo(first.actions());
-        verify(openAi, times(1)).completeJson(anyString(), any(), eq("profile_score"), any());
+        verify(ai, times(1)).complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class));
     }
 
     @Test
@@ -108,7 +109,7 @@ class ObserveFlowTest {
 
         assertThat(response.actions()).singleElement()
                 .satisfies(action -> assertThat(action.title()).startsWith("👎 Пропуск · 0%"));
-        verify(openAi, never()).completeJson(anyString(), any(), eq("profile_score"), any());
+        verify(ai, never()).complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class));
     }
 
     @Test
@@ -121,7 +122,7 @@ class ObserveFlowTest {
                 .satisfies(action -> assertThat(action.type()).isEqualTo(DeviceAction.Type.STOP));
         assertThat(whilePaused.status()).startsWith("paused: ANOMALY_LIMIT until ");
         assertThat(whilePaused.actions()).isEmpty();
-        verify(openAi, never()).completeJson(anyString(), any(), eq("profile_score"), any());
+        verify(ai, never()).complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class));
 
         mvc.perform(post("/api/v1/resume").header("X-Device-Token", TOKEN)).andExpect(status().isOk());
         assertThat(observe(Screens.feedCard("Анна", 27, "Горы").request()).actions()).hasSize(1);
@@ -145,7 +146,7 @@ class ObserveFlowTest {
                 .containsExactly(DeviceAction.Type.NOTIFY, DeviceAction.Type.COPY_TEXT);
         assertThat(first.actions().get(1).text()).isEqualTo("Алтай! Какой маршрут?");
         assertThat(second.actions()).isEqualTo(first.actions());
-        verify(openAi, times(1)).completeJson(anyString(), any(), eq("chat_draft"), any());
+        verify(ai, times(1)).complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class));
         assertThat(jdbc.sql("select count(*) from chat_message").query(Long.class).single()).isEqualTo(2);
         assertThat(jdbc.sql("select profile_id from conversation").query(Long.class).single()).isNotNull();
     }
@@ -196,7 +197,4 @@ class ObserveFlowTest {
         return mapper.readValue(body, ObserveResponse.class);
     }
 
-    private JsonNode json(String text) throws Exception {
-        return mapper.readTree(text);
-    }
 }

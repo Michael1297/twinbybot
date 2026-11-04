@@ -9,16 +9,18 @@ import org.springframework.boot.context.properties.bind.DefaultValue;
 @ConfigurationProperties("twinby")
 public record BotProperties(
         String deviceToken,
-        OpenAi openai,
+        Ai ai,
         Scoring scoring,
         Conversation conversation,
         Policy policy) {
 
-    public record OpenAi(
-            String apiKey,
-            @DefaultValue("https://api.openai.com/v1") String baseUrl,
-            @DefaultValue("gpt-4o-mini") String model,
-            @DefaultValue("60s") Duration timeout) {
+    /**
+     * Provider, keys and models live under {@code spring.ai.*} (Spring AI); these are TwinbyBot's own switches.
+     *
+     * @param sendImages pass screenshots to the model; turn on only for providers with vision (not DeepSeek)
+     */
+    public record Ai(
+            @DefaultValue("false") boolean sendImages) {
     }
 
     public record Scoring(

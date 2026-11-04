@@ -12,7 +12,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
 
 import io.github.michael1297.twinbybot.ai.ConversationAgent;
-import io.github.michael1297.twinbybot.ai.OpenAiClient;
+import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.chat.ChatMessage;
 import io.github.michael1297.twinbybot.chat.ChatMessageRepository;
 import io.github.michael1297.twinbybot.chat.ChatScreenParser;
@@ -151,7 +151,7 @@ public class ChatAdvisor {
             }
             return drafts.save(new Draft(conversation, replyTo, suggestion.message(), suggestion.handoff(),
                     suggestion.handoffReason(), clock.instant()));
-        } catch (OpenAiClient.OpenAiException e) {
+        } catch (AiClient.AiException e) {
             log.warn("Drafting failed for {}: {}", conversation.getPeerName(), e.getMessage());
             return null;
         }

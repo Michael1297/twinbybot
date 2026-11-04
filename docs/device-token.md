@@ -70,7 +70,8 @@ python -c "import secrets; print(secrets.token_hex(24))"
    Get-Content "$dir\token.txt"     # покажет токен, чтобы ввести его на телефоне
    ```
 
-3. Так же сохраните ключ OpenAI в `%USERPROFILE%\twinby-bot\openai-key.txt`.
+3. Так же сохраните ключ OpenAI в `%USERPROFILE%\twinby-bot\openai-key.txt` (для DeepSeek, Anthropic и
+   других провайдеров — см. [ai-providers.md](ai-providers.md)).
 4. Ограничьте доступ к файлам только своей учётной записью:
 
    ```bat
@@ -407,7 +408,7 @@ $token = Get-Content "$env:USERPROFILE\twinby-bot\token.txt"
 Invoke-RestMethod -Uri http://localhost:8080/api/v1/status -Headers @{ 'X-Device-Token' = $token }
 ```
 
-Ожидаемый ответ — `{"mode":"copilot", ... "openAiConfigured":true ...}`. В Tomcat добавьте путь
+Ожидаемый ответ — `{"mode":"copilot", ... "aiProvider":"openai","aiConfigured":true ...}`. В Tomcat добавьте путь
 приложения: `http://localhost:8080/twinby-bot/api/v1/status`.
 
 ## Сменить токен
