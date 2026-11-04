@@ -33,48 +33,22 @@ War тоже запускается через `java -jar` (встроенный
 
 ### Токен устройства (`TWINBY_DEVICE_TOKEN`)
 
-Его не нужно нигде получать: это пароль, который вы придумываете сами. Одна и та же строка задаётся
-на сервере и в приложении на телефоне. Без него, или если он короче 24 символов, сервер не стартует с ошибкой
-`twinby.device-token (TWINBY_DEVICE_TOKEN) must be set to at least 24 characters`.
+Его не нужно нигде получать: это пароль, который вы генерируете сами (`openssl rand -hex 24`) и вписываете
+одну и ту же строку на сервере и в приложении на телефоне. Без него, или если он короче 24 символов, сервер
+не стартует.
 
-**1. Сгенерировать** случайную строку (любой способ, получится 48 символов):
-
-```bash
-openssl rand -hex 24                                         # Linux, macOS, Git Bash
-```
-
-```powershell
-$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | % { $_.ToString('x2') })   # Windows PowerShell
-```
-
-```bash
-python -c "import secrets; print(secrets.token_hex(24))"     # где есть Python
-```
-
-**2. Задать на сервере** — одним из способов:
-
-- переменная окружения `TWINBY_DEVICE_TOKEN`:
-  - Tomcat: `export TWINBY_DEVICE_TOKEN=...` в `$CATALINA_BASE/bin/setenv.sh` (см. «Деплой в Tomcat»);
-  - `java -jar`: `export TWINBY_DEVICE_TOKEN=...` перед запуском;
-  - IntelliJ IDEA: Run → Edit Configurations… → `TwinbyBotApplication` → Environment variables →
-    `TWINBY_DEVICE_TOKEN=...`;
-- или в файле `~/twinby-bot/application.yml` (`$TWINBY_HOME/application.yml`) пользователя, под которым
-  запущен сервер:
-
-  ```yaml
-  twinby:
-    device-token: 3f1c...ваша-строка...9a7e
-  ```
-
-**3. Ввести на телефоне** ту же строку в поле «Токен устройства» в приложении TwinbyBot и нажать «Сохранить».
-
-Сменить токен — заменить строку на сервере, перезапустить его и ввести новую в приложении.
-Не публикуйте токен и не коммитьте его: по нему доступны ваши решения и черновики через API.
+**Подробно, отдельно для Windows и Linux** — генерация, где хранить, готовые `start.bat` / `start.sh`,
+служба systemd, Tomcat (`setenv.bat` / `setenv.sh`, служба Windows), проверка и частые ошибки:
+[docs/device-token.md](docs/device-token.md).
 
 ### Локальный запуск
 
+Готовые скрипты — [start.bat для Windows](docs/device-token.md#windows) и
+[start.sh для Linux](docs/device-token.md#linux). Коротко, в Linux / Git Bash:
+
 ```bash
 export TWINBY_DEVICE_TOKEN=$(openssl rand -hex 24) OPENAI_API_KEY=sk-...
+echo "$TWINBY_DEVICE_TOKEN"              # этот же токен — в приложение на телефоне
 java -jar target/twinby-bot.jar          # http://localhost:8080
 ```
 
@@ -89,7 +63,8 @@ java -jar target/twinby-bot.jar          # http://localhost:8080
    export TWINBY_HOME=/var/lib/twinby-bot   # каталог должен быть доступен на запись пользователю tomcat
    ```
 
-   (на systemd-установках вместо этого — `Environment=` в unit-файле Tomcat).
+   (Tomcat из пакета под systemd, Tomcat-служба Windows — см.
+   [docs/device-token.md](docs/device-token.md#tomcat-на-linux)).
 3. `cp target/twinby-bot.war $CATALINA_BASE/webapps/` → приложение по адресу `http://<хост>:8080/twinby-bot/`.
    Чтобы было в корне — назовите файл `ROOT.war`.
 4. HTTP или HTTPS — на ваш выбор, клиент умеет оба. По `http` токен и текст экрана идут через интернет
