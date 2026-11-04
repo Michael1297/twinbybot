@@ -1,5 +1,8 @@
 package io.github.michael1297.twinbybot.screen;
 
+import java.util.Locale;
+import java.util.regex.Pattern;
+
 import org.springframework.stereotype.Component;
 
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
@@ -19,9 +22,30 @@ public class ScreenClassifier {
         this.profileExtractor = profileExtractor;
     }
 
+    /** Full-screen ads open in the ad SDK's own activity (Google Mobile Ads, Yandex Mobile Ads). */
+    public static boolean isAdActivity(String activity) {
+        if (activity == null) {
+            return false;
+        }
+        String a = activity.toLowerCase(Locale.ROOT);
+        return a.contains("adactivity") || a.contains(".ads.") || a.contains("interstitial") || a.contains("rewarded");
+    }
+
+    /** Ad cards carry a sponsored label on its own line ("Реклама", "Реклама. 18+", "Ad"). */
+    private static final Pattern AD_LABEL = Pattern.compile(
+            "^(реклама|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    static boolean hasAdLabel(Screen screen) {
+        return screen.lines().stream().anyMatch(line -> AD_LABEL.matcher(line).matches());
+    }
+
     public ScreenType classify(Screen screen) {
         if (!screen.isTwinby()) {
             return ScreenType.OTHER_APP;
+        }
+        if (isAdActivity(screen.request().activity())) {
+            return ScreenType.AD;
         }
         if (screen.containsAny("Аккаунт заблокирован", "Account is blocked", "Придется создать новый аккаунт")) {
             return ScreenType.BLOCKED;
@@ -64,6 +88,10 @@ public class ScreenClassifier {
         }
         if (profileExtractor.extract(screen).isPresent()) {
             return ScreenType.FEED;
+        }
+        // After FEED on purpose: a profile that mentions advertising is still a profile.
+        if (hasAdLabel(screen)) {
+            return ScreenType.AD;
         }
         if (screen.containsAny("Чаты", "Непрочитанные сообщения")) {
             return ScreenType.CHATS_LIST;

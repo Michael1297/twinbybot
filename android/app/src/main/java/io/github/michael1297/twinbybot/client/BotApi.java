@@ -25,9 +25,10 @@ public final class BotApi {
         this.settings = settings;
     }
 
-    public ObserveResponse observe(Snapshot snapshot, boolean autoSwipe) throws IOException {
+    public ObserveResponse observe(Snapshot snapshot, boolean autoSwipe, boolean closeAds, String activity)
+            throws IOException {
         try {
-            String body = snapshot.toJson(settings.deviceId(), autoSwipe).toString();
+            String body = snapshot.toJson(settings.deviceId(), autoSwipe, closeAds, activity).toString();
             return ObserveResponse.parse(request("POST", "/api/v1/observe", body));
         } catch (JSONException e) {
             throw new ApiException("Некорректный JSON: " + e.getMessage());

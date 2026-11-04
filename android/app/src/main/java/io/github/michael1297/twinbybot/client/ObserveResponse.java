@@ -33,7 +33,9 @@ public final class ObserveResponse {
                         stringOrNull(a, "title"),
                         stringOrNull(a, "text"),
                         a.optLong("delayMs", 0),
-                        stringOrNull(a, "ref")));
+                        stringOrNull(a, "ref"),
+                        a.isNull("x") ? -1 : a.optInt("x", -1),
+                        a.isNull("y") ? -1 : a.optInt("y", -1)));
             }
         }
         return new ObserveResponse(json.optString("screen"), json.optString("status"),

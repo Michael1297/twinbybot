@@ -7,6 +7,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import android.accessibilityservice.AccessibilityService;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
@@ -23,6 +24,8 @@ public class ObserverService extends AccessibilityService {
     private static final String TAG = "TwinbyBot";
     private static final long SETTLE_DELAY_MS = 700;
     private static final long RESEND_SAME_SCREEN_MS = 60_000;
+    /** Screen stays on this long after Twinby's screen last changed; every change extends it. */
+    private static final long KEEP_AWAKE_MS = 10 * 60 * 1000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AtomicBoolean inFlight = new AtomicBoolean(false);
@@ -32,17 +35,25 @@ public class ObserverService extends AccessibilityService {
     private BotApi api;
     private ActionExecutor executor;
     private ExecutorService network;
+    private PowerManager.WakeLock screenLock;
 
     private int lastSignature;
     private long lastSentAt;
     private boolean pendingWhileBusy;
+    /** Class of Twinby's foreground window, e.g. an ad SDK's AdActivity for a full-screen ad. */
+    private String activity;
 
     @Override
+    @SuppressWarnings("deprecation") // SCREEN_BRIGHT_WAKE_LOCK: the only way to keep another app's screen on
     protected void onServiceConnected() {
         settings = new BotSettings(this);
         api = new BotApi(settings);
         executor = new ActionExecutor(this, settings);
         network = Executors.newSingleThreadExecutor();
+        // A wake lock rather than an overlay with FLAG_KEEP_SCREEN_ON: Twinby flags touches through overlays.
+        screenLock = getSystemService(PowerManager.class).newWakeLock(
+                PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ON_AFTER_RELEASE, "TwinbyBot:screen");
+        screenLock.setReferenceCounted(false);
         Notifications.ensureChannels(this);
         Notifications.status(this, settings.isConfigured() ? "подключение…" : "не настроен сервер");
     }
@@ -52,9 +63,25 @@ public class ObserverService extends AccessibilityService {
         if (event.getPackageName() == null || !TWINBY_PACKAGE.equals(event.getPackageName().toString())) {
             return;
         }
+        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && event.getClassName() != null) {
+            activity = event.getClassName().toString();
+        }
+        keepScreenOn();
         // Debounce: Flutter fires many content-changed events per frame during animations.
         main.removeCallbacks(capture);
         main.postDelayed(capture, SETTLE_DELAY_MS);
+    }
+
+    /** While Twinby is in front and changing, keep the screen on; re-acquiring extends the timeout. */
+    private void keepScreenOn() {
+        if (screenLock == null) {
+            return;
+        }
+        if (settings.keepScreenOn()) {
+            screenLock.acquire(KEEP_AWAKE_MS);
+        } else if (screenLock.isHeld()) {
+            screenLock.release();
+        }
     }
 
     @SuppressWarnings("deprecation") // recycle() is a no-op from API 33 but still needed below it
@@ -76,7 +103,8 @@ public class ObserverService extends AccessibilityService {
             root.recycle();
         }
 
-        int signature = snapshot.signature();
+        String window = activity;
+        int signature = 31 * snapshot.signature() + (window == null ? 0 : window.hashCode());
         long now = SystemClock.elapsedRealtime();
         if (signature == lastSignature && now - lastSentAt < RESEND_SAME_SCREEN_MS) {
             return;
@@ -89,12 +117,13 @@ public class ObserverService extends AccessibilityService {
         lastSignature = signature;
         lastSentAt = now;
         boolean canSwipe = settings.autoSwipe() && AutoSwipeService.instance() != null;
+        boolean closeAds = canSwipe && settings.closeAds();
 
         network.execute(() -> {
             ObserveResponse response = null;
             Exception error = null;
             try {
-                response = api.observe(snapshot, canSwipe);
+                response = api.observe(snapshot, canSwipe, closeAds, window);
             } catch (Exception e) {
                 error = e;
             }
@@ -134,6 +163,9 @@ public class ObserverService extends AccessibilityService {
         main.removeCallbacksAndMessages(null);
         if (network != null) {
             network.shutdownNow();
+        }
+        if (screenLock != null && screenLock.isHeld()) {
+            screenLock.release();
         }
         Notifications.clearStatus(this);
         super.onDestroy();

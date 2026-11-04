@@ -11,6 +11,8 @@ public final class BotSettings {
     private static final String KEY_SERVER_URL = "server_url";
     private static final String KEY_TOKEN = "device_token";
     private static final String KEY_AUTO_SWIPE = "auto_swipe";
+    private static final String KEY_CLOSE_ADS = "close_ads";
+    private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
     private static final String KEY_DEVICE_ID = "device_id";
 
     private final SharedPreferences prefs;
@@ -50,6 +52,24 @@ public final class BotSettings {
 
     public void setAutoSwipe(boolean value) {
         prefs.edit().putBoolean(KEY_AUTO_SWIPE, value).apply();
+    }
+
+    /** Close ads by tapping their close button; works only together with auto-swipe. Off by default. */
+    public boolean closeAds() {
+        return prefs.getBoolean(KEY_CLOSE_ADS, false);
+    }
+
+    public void setCloseAds(boolean value) {
+        prefs.edit().putBoolean(KEY_CLOSE_ADS, value).apply();
+    }
+
+    /** Keep the screen on while Twinby is in front. On by default. */
+    public boolean keepScreenOn() {
+        return prefs.getBoolean(KEY_KEEP_SCREEN_ON, true);
+    }
+
+    public void setKeepScreenOn(boolean value) {
+        prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply();
     }
 
     public String deviceId() {

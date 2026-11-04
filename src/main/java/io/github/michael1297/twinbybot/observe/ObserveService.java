@@ -8,6 +8,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import io.github.michael1297.twinbybot.ai.AdDetector;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.ObserveRequest;
 import io.github.michael1297.twinbybot.device.ObserveResponse;
@@ -33,20 +34,34 @@ public class ObserveService {
     private final ChatAdvisor chat;
     private final Notifier notifier;
     private final ScreenDumper dumper;
+    private final AdAdvisor ads;
+    private final AdDetector adDetector;
 
     public ObserveService(ScreenClassifier classifier, PolicyEngine policy, FeedAdvisor feed, ChatAdvisor chat,
-            Notifier notifier, ScreenDumper dumper) {
+            Notifier notifier, ScreenDumper dumper, AdAdvisor ads, AdDetector adDetector) {
         this.classifier = classifier;
         this.policy = policy;
         this.feed = feed;
         this.chat = chat;
         this.notifier = notifier;
         this.dumper = dumper;
+        this.ads = ads;
+        this.adDetector = adDetector;
+    }
+
+    /** Closing ads is part of auto mode: the phone must have both switches on. */
+    private static boolean closesAds(ObserveRequest request) {
+        return request.autoSwipe() && request.closeAds();
     }
 
     public ObserveResponse observe(ObserveRequest request) {
         Screen screen = new Screen(request);
         ScreenType type = classifier.classify(screen);
+        // Rules could not place the screen, but it has a close button where ads keep theirs: ask the model.
+        if (type == ScreenType.UNKNOWN && closesAds(request) && ads.findCloseButton(screen).isPresent()
+                && adDetector.isAd(screen)) {
+            type = ScreenType.AD;
+        }
         log.debug("device={} screen={}", request.deviceId(), type);
         dumper.dump(request, type);
 
@@ -72,6 +87,9 @@ public class ObserveService {
             case CHAT -> chat.onChat(screen);
             case PAYWALL -> request.autoSwipe() && policy.canAutoSwipe()
                     ? List.of(DeviceAction.gesture(DeviceAction.Type.BACK, policy.nextActionDelayMs(), "paywall"))
+                    : List.of();
+            case AD -> closesAds(request)
+                    ? ads.advise(screen, ScreenClassifier.isAdActivity(request.activity()))
                     : List.of();
             default -> List.of();
         };

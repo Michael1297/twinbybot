@@ -112,6 +112,21 @@ public class MainActivity extends Activity {
                 + "Нужно ещё включить «TwinbyBot: автосвайп» в специальных возможностях. "
                 + "Выключенный переключатель — подсказки вместо свайпов."));
 
+        Switch closeAds = new Switch(this);
+        closeAds.setText("Закрывать рекламу");
+        closeAds.setChecked(settings.closeAds());
+        closeAds.setOnCheckedChangeListener((view, checked) -> settings.setCloseAds(checked));
+        column.addView(closeAds);
+        column.addView(label("Работает только вместе с автосвайпом: нажимает крестик в правом верхнем углу "
+                + "рекламы, а рекламную карточку в ленте смахивает. Непонятные экраны с крестиком проверяет ИИ."));
+
+        Switch keepScreenOn = new Switch(this);
+        keepScreenOn.setText("Не гасить экран, пока открыт Twinby");
+        keepScreenOn.setChecked(settings.keepScreenOn());
+        keepScreenOn.setOnCheckedChangeListener((view, checked) -> settings.setKeepScreenOn(checked));
+        column.addView(keepScreenOn);
+        column.addView(label("Экран не гаснет, пока в Twinby что-то меняется, и ещё 10 минут после этого."));
+
         serverStatus = new TextView(this);
         serverStatus.setPadding(0, padding, 0, 0);
         column.addView(serverStatus);

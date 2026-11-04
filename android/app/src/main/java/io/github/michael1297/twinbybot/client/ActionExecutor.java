@@ -34,7 +34,7 @@ final class ActionExecutor {
                 case COPY_TEXT -> copy(action.text);
                 case STOP -> Notifications.alert(context,
                         action.title == null ? "Бот остановлен" : action.title, nonNull(action.text));
-                case SWIPE_RIGHT, SWIPE_LEFT, BACK -> gesture(action);
+                case SWIPE_RIGHT, SWIPE_LEFT, BACK, TAP -> gesture(action);
                 case UNKNOWN -> Log.w(TAG, "Unknown action from server: " + action);
             }
         }
@@ -55,11 +55,17 @@ final class ActionExecutor {
             Log.i(TAG, "Ignoring " + action.type + ": auto-swipe is off on this phone");
             return;
         }
+        if (action.type == DeviceAction.Type.TAP && (!settings.closeAds() || action.x < 0 || action.y < 0)) {
+            // Taps are only used to close ads, which has its own switch.
+            Log.i(TAG, "Ignoring TAP: closing ads is off on this phone");
+            return;
+        }
         main.postDelayed(() -> {
             switch (action.type) {
                 case SWIPE_RIGHT -> swiper.swipe(true);
                 case SWIPE_LEFT -> swiper.swipe(false);
                 case BACK -> swiper.back();
+                case TAP -> swiper.tap(action.x, action.y);
                 default -> {
                 }
             }

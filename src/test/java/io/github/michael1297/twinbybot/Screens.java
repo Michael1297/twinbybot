@@ -57,7 +57,7 @@ public final class Screens {
 
     public ObserveRequest request() {
         return new ObserveRequest("test-phone", packageName, WIDTH, HEIGHT, List.copyOf(nodes), null, null,
-                autoSwipe);
+                autoSwipe, false, null);
     }
 
     public Screen screen() {

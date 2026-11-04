@@ -11,6 +11,8 @@ import jakarta.validation.constraints.NotNull;
  * @param screenshotBase64 PNG/JPEG of the screen; absent when the app sets FLAG_SECURE or the client skips it
  * @param autoSwipe        the phone has auto-swipe switched on and its gesture service enabled; without it the
  *                         server answers with hints, so a card is never marked swiped for nothing
+ * @param closeAds         the phone also wants ads closed automatically (only acted on together with autoSwipe)
+ * @param activity         class name of the foreground window, e.g. an ad SDK's {@code ...AdActivity}; may be null
  */
 public record ObserveRequest(
         @NotBlank String deviceId,
@@ -20,5 +22,7 @@ public record ObserveRequest(
         @NotNull List<UiNode> nodes,
         String screenshotBase64,
         String screenshotMime,
-        boolean autoSwipe) {
+        boolean autoSwipe,
+        boolean closeAds,
+        String activity) {
 }

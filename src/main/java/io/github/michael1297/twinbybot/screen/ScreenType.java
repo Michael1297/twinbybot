@@ -16,6 +16,8 @@ public enum ScreenType {
     CAPTCHA,
 
     PAYWALL,
+    /** Full-screen ad (ad SDK activity) or an ad card in the feed. */
+    AD,
     TECH_WORK,
     NO_CONNECTION,
     OTHER_APP,

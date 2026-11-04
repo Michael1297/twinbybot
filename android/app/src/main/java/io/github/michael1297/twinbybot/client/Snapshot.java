@@ -33,6 +33,14 @@ public final class Snapshot {
 
     /** @param autoSwipe the phone can actually swipe; the server sends gestures only then */
     JSONObject toJson(String deviceId, boolean autoSwipe) throws JSONException {
+        return toJson(deviceId, autoSwipe, false, null);
+    }
+
+    /**
+     * @param closeAds also close ads (the server acts on it only together with autoSwipe)
+     * @param activity class name of the foreground window, e.g. an ad SDK's AdActivity; may be null
+     */
+    JSONObject toJson(String deviceId, boolean autoSwipe, boolean closeAds, String activity) throws JSONException {
         JSONArray array = new JSONArray();
         for (UiNode node : nodes) {
             array.put(node.toJson());
@@ -43,6 +51,8 @@ public final class Snapshot {
                 .put("screenWidth", screenWidth)
                 .put("screenHeight", screenHeight)
                 .put("nodes", array)
-                .put("autoSwipe", autoSwipe);
+                .put("autoSwipe", autoSwipe)
+                .put("closeAds", closeAds)
+                .put("activity", activity == null ? JSONObject.NULL : activity);
     }
 }

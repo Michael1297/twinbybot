@@ -22,6 +22,7 @@ public class AutoSwipeService extends AccessibilityService {
     private static final float SWIPE_TO = 0.98f;
     private static final float SWIPE_Y = 0.5f;
     private static final long SWIPE_DURATION_MS = 250;
+    private static final long TAP_DURATION_MS = 60;
 
     private static volatile AutoSwipeService instance;
     private static volatile String lastResult = "ещё не было";
@@ -64,10 +65,20 @@ public class AutoSwipeService extends AccessibilityService {
         Path path = new Path();
         path.moveTo(width * (right ? SWIPE_FROM : 1 - SWIPE_FROM), y);
         path.lineTo(width * (right ? SWIPE_TO : 1 - SWIPE_TO), y);
+        dispatch(path, SWIPE_DURATION_MS, right ? "свайп вправо" : "свайп влево");
+    }
+
+    /** A short tap, used to close ads by their close button. */
+    void tap(int x, int y) {
+        Path path = new Path();
+        path.moveTo(x, y);
+        dispatch(path, TAP_DURATION_MS, "закрытие рекламы");
+    }
+
+    private void dispatch(Path path, long durationMs, String name) {
         GestureDescription gesture = new GestureDescription.Builder()
-                .addStroke(new GestureDescription.StrokeDescription(path, 0, SWIPE_DURATION_MS))
+                .addStroke(new GestureDescription.StrokeDescription(path, 0, durationMs))
                 .build();
-        String name = right ? "свайп вправо" : "свайп влево";
         boolean accepted = dispatchGesture(gesture, new GestureResultCallback() {
             @Override
             public void onCompleted(GestureDescription description) {
