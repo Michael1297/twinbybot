@@ -1,0 +1,171 @@
+package io.github.michael1297.twinbybot.client;
+
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.provider.Settings;
+import android.text.InputType;
+import android.view.View;
+import android.widget.Button;
+import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.Switch;
+import android.widget.TextView;
+
+/** Connection settings, service state, server status and the resume button. Layout built in code. */
+public class MainActivity extends Activity {
+
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+
+    private BotSettings settings;
+    private EditText serverUrl;
+    private EditText token;
+    private TextView services;
+    private TextView serverStatus;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        settings = new BotSettings(this);
+        Notifications.ensureChannels(this);
+        setContentView(buildLayout());
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        services.setText("Чтение экрана: " + (isEnabled(ObserverService.class) ? "включено ✅" : "выключено ❌")
+                + "\nАвтосвайп: " + (isEnabled(AutoSwipeService.class) ? "включён ⚠️" : "выключен"));
+    }
+
+    @Override
+    protected void onDestroy() {
+        io.shutdownNow();
+        super.onDestroy();
+    }
+
+    private View buildLayout() {
+        int padding = (int) (16 * getResources().getDisplayMetrics().density);
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(padding, padding, padding, padding);
+
+        column.addView(label("Адрес сервера"));
+        serverUrl = new EditText(this);
+        serverUrl.setText(settings.serverUrl());
+        serverUrl.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        serverUrl.setHint("http://192.168.1.10:8080");
+        column.addView(serverUrl);
+
+        column.addView(label("Токен устройства (TWINBY_DEVICE_TOKEN на сервере)"));
+        token = new EditText(this);
+        token.setText(settings.deviceToken());
+        token.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        column.addView(token);
+
+        column.addView(button("Сохранить", () -> {
+            settings.setServerUrl(serverUrl.getText().toString());
+            settings.setDeviceToken(token.getText().toString());
+            refreshStatus();
+        }));
+
+        services = new TextView(this);
+        services.setPadding(0, padding, 0, 0);
+        column.addView(services);
+        column.addView(button("Открыть «Специальные возможности»",
+                () -> startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))));
+
+        Switch autoSwipe = new Switch(this);
+        autoSwipe.setText("Разрешить автосвайп");
+        autoSwipe.setChecked(settings.autoSwipe());
+        autoSwipe.setOnCheckedChangeListener(this::onAutoSwipeChanged);
+        column.addView(autoSwipe);
+        column.addView(label("Twinby распознаёт программные жесты и сервис с правом жестов. "
+                + "Нужно ещё включить «TwinbyBot: автосвайп» в специальных возможностях и auto-like на сервере."));
+
+        serverStatus = new TextView(this);
+        serverStatus.setPadding(0, padding, 0, 0);
+        column.addView(serverStatus);
+        column.addView(button("Обновить статус", this::refreshStatus));
+        column.addView(button("Снять паузу", () -> call(() -> new BotApi(settings).resume())));
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(column);
+        return scroll;
+    }
+
+    private void onAutoSwipeChanged(CompoundButton view, boolean checked) {
+        if (!checked || settings.autoSwipe()) {
+            settings.setAutoSwipe(checked);
+            return;
+        }
+        new AlertDialog.Builder(this)
+                .setTitle("Включить автосвайп?")
+                .setMessage("В Twinby есть антибот-модуль, который замечает программные касания. "
+                        + "С автосвайпом аккаунт могут ограничить или заблокировать.")
+                .setPositiveButton("Включить", (d, w) -> settings.setAutoSwipe(true))
+                .setNegativeButton("Отмена", (d, w) -> view.setChecked(false))
+                .setOnCancelListener(d -> view.setChecked(false))
+                .show();
+    }
+
+    private void refreshStatus() {
+        call(() -> new BotApi(settings).status());
+    }
+
+    private void call(Callable<String> request) {
+        serverStatus.setText("…");
+        io.execute(() -> {
+            String text;
+            try {
+                text = request.call();
+            } catch (Exception e) {
+                text = "Ошибка: " + e.getMessage();
+            }
+            String result = text;
+            runOnUiThread(() -> serverStatus.setText(result));
+        });
+    }
+
+    private boolean isEnabled(Class<?> service) {
+        String enabled = Settings.Secure.getString(getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (enabled == null) {
+            return false;
+        }
+        String name = new ComponentName(this, service).flattenToString();
+        for (String entry : enabled.split(":")) {
+            if (entry.equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private TextView label(String text) {
+        TextView view = new TextView(this);
+        view.setText(text);
+        return view;
+    }
+
+    private Button button(String text, Runnable onClick) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setOnClickListener(v -> onClick.run());
+        return button;
+    }
+}

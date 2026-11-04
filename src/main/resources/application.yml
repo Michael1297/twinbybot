@@ -1,0 +1,50 @@
+spring:
+  application:
+    name: twinby-bot
+  datasource:
+    url: jdbc:sqlite:${TWINBY_DB:./data/twinby-bot.db}
+    driver-class-name: org.sqlite.JDBC
+    hikari:
+      # SQLite allows a single writer; one connection avoids SQLITE_BUSY
+      maximum-pool-size: 1
+  jpa:
+    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+  sql:
+    init:
+      mode: always
+
+server:
+  port: ${PORT:8080}
+
+twinby:
+  # Shared secret the Android client sends in the X-Device-Token header
+  device-token: ${TWINBY_DEVICE_TOKEN:change-me}
+  openai:
+    api-key: ${OPENAI_API_KEY:}
+    base-url: https://api.openai.com/v1
+    model: ${OPENAI_MODEL:gpt-4o-mini}
+    timeout: 60s
+  scoring:
+    like-threshold: 75
+    min-age: 18
+    max-age: 99
+    stop-words: []
+    # Free-form description of who you are looking for; goes into the scoring prompt
+    criteria: >
+      Естественные фото с видимым лицом, заполненное описание, общие интересы.
+      Избегать пустых анкет, фейков, грубости в описании.
+  conversation:
+    # Who "you" are in the chats; goes into the drafting prompt
+    persona: >
+      Пишу коротко и дружелюбно, без шаблонных комплиментов внешности,
+      цепляюсь за детали из анкеты.
+    history-limit: 20
+  policy:
+    # Copilot by default: the server only suggests, the person taps.
+    auto-like: false
+    max-auto-likes-per-day: 30
+    min-action-delay: 4s
+    max-action-delay: 11s

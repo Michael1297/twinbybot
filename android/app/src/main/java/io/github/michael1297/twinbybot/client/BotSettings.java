@@ -1,0 +1,63 @@
+package io.github.michael1297.twinbybot.client;
+
+import java.util.UUID;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+/** Connection settings and the auto-swipe switch, stored in SharedPreferences. */
+public final class BotSettings {
+
+    private static final String KEY_SERVER_URL = "server_url";
+    private static final String KEY_TOKEN = "device_token";
+    private static final String KEY_AUTO_SWIPE = "auto_swipe";
+    private static final String KEY_DEVICE_ID = "device_id";
+
+    private final SharedPreferences prefs;
+
+    public BotSettings(Context context) {
+        this.prefs = context.getApplicationContext().getSharedPreferences("twinbybot", Context.MODE_PRIVATE);
+    }
+
+    public String serverUrl() {
+        return prefs.getString(KEY_SERVER_URL, "http://192.168.1.10:8080");
+    }
+
+    public void setServerUrl(String value) {
+        String url = value.trim();
+        while (url.endsWith("/")) {
+            url = url.substring(0, url.length() - 1);
+        }
+        prefs.edit().putString(KEY_SERVER_URL, url).apply();
+    }
+
+    public String deviceToken() {
+        return prefs.getString(KEY_TOKEN, "");
+    }
+
+    public void setDeviceToken(String value) {
+        prefs.edit().putString(KEY_TOKEN, value.trim()).apply();
+    }
+
+    /** Off by default. Even when on, swipes need the separate AutoSwipeService to be enabled. */
+    public boolean autoSwipe() {
+        return prefs.getBoolean(KEY_AUTO_SWIPE, false);
+    }
+
+    public void setAutoSwipe(boolean value) {
+        prefs.edit().putBoolean(KEY_AUTO_SWIPE, value).apply();
+    }
+
+    public String deviceId() {
+        String id = prefs.getString(KEY_DEVICE_ID, null);
+        if (id == null) {
+            id = UUID.randomUUID().toString();
+            prefs.edit().putString(KEY_DEVICE_ID, id).apply();
+        }
+        return id;
+    }
+
+    public boolean isConfigured() {
+        return serverUrl().startsWith("http") && !deviceToken().isEmpty();
+    }
+}

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TwinbyBot</string>
+
+    <string name="observer_service_label">TwinbyBot: чтение экрана</string>
+    <string name="observer_service_description">Читает текст на экране Twinby и отправляет его на ваш сервер TwinbyBot, чтобы получить подсказки и черновики сообщений. Ничего не нажимает.</string>
+
+    <string name="swipe_service_label">TwinbyBot: автосвайп (риск бана)</string>
+    <string name="swipe_service_description">Делает свайпы в Twinby по команде сервера. Twinby распознаёт такие жесты; включайте, только если готовы рискнуть аккаунтом.</string>
+</resources>

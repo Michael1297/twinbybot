@@ -1,0 +1,98 @@
+package io.github.michael1297.twinbybot.ai;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+import org.springframework.stereotype.Component;
+
+import com.fasterxml.jackson.databind.JsonNode;
+
+import io.github.michael1297.twinbybot.chat.ChatMessage;
+import io.github.michael1297.twinbybot.config.BotProperties;
+import io.github.michael1297.twinbybot.profile.Profile;
+
+/** Drafts openers and replies. Never sends anything itself. */
+@Component
+public class ConversationAgent {
+
+    public record Suggestion(String message, boolean handoff, String handoffReason) {
+    }
+
+    private static final Map<String, Object> SCHEMA = Map.of(
+            "type", "object",
+            "properties", Map.of(
+                    "message", Map.of("type", "string"),
+                    "handoff", Map.of("type", "boolean"),
+                    "handoffReason", Map.of("type", "string")),
+            "required", List.of("message", "handoff", "handoffReason"),
+            "additionalProperties", false);
+
+    /** Topics where the person should take over, whatever the model says. */
+    private static final List<String> HANDOFF_MARKERS = List.of(
+            "телефон", "номер", "встрет", "свидан", "созвон", "позвон", "телеграм", "whatsapp", "ватсап",
+            "инстаграм", "инсту", "instagram", "ты бот", "вы бот", "нейросет", "chatgpt", "гпт");
+
+    private final OpenAiClient openAi;
+    private final BotProperties.Conversation props;
+
+    public ConversationAgent(OpenAiClient openAi, BotProperties properties) {
+        this.openAi = openAi;
+        this.props = properties.conversation();
+    }
+
+    /**
+     * @param peerProfile what we know about the match from the feed; may be null
+     * @param history     chronological, oldest first; empty for an opener
+     */
+    public Suggestion draft(String peerName, Profile peerProfile, List<ChatMessage> history) {
+        String system = Prompts.render("conversation.md", Map.of("persona", props.persona()));
+        JsonNode answer = openAi.completeJson(system, List.of(new OpenAiClient.Text(describe(peerName, peerProfile,
+                history))), "chat_draft", SCHEMA);
+
+        boolean handoff = answer.path("handoff").asBoolean();
+        String reason = answer.path("handoffReason").asText("");
+        String marker = lastIncomingMarker(history);
+        if (marker != null && !handoff) {
+            handoff = true;
+            reason = "В сообщении собеседника: «" + marker + "»";
+        }
+        return new Suggestion(answer.path("message").asText(), handoff, reason);
+    }
+
+    static String lastIncomingMarker(List<ChatMessage> history) {
+        for (int i = history.size() - 1; i >= 0; i--) {
+            ChatMessage message = history.get(i);
+            if (message.getDirection() == ChatMessage.Direction.IN) {
+                String text = message.getText().toLowerCase(Locale.ROOT);
+                return HANDOFF_MARKERS.stream().filter(text::contains).findFirst().orElse(null);
+            }
+        }
+        return null;
+    }
+
+    private static String describe(String peerName, Profile profile, List<ChatMessage> history) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("Собеседник: ").append(peerName).append('\n');
+        if (profile != null) {
+            if (profile.getAge() != null) {
+                sb.append("Возраст: ").append(profile.getAge()).append('\n');
+            }
+            sb.append("Анкета:\n").append(profile.getBio() == null || profile.getBio().isBlank()
+                    ? "(пусто)" : profile.getBio()).append('\n');
+        } else {
+            sb.append("Анкета: неизвестна\n");
+        }
+        if (history.isEmpty()) {
+            sb.append("\nПереписки ещё нет. Нужно первое сообщение.");
+        } else {
+            sb.append("\nПереписка (старые сверху):\n");
+            for (ChatMessage message : history) {
+                sb.append(message.getDirection() == ChatMessage.Direction.OUT ? "Я: " : "Собеседник: ")
+                        .append(message.getText()).append('\n');
+            }
+            sb.append("\nНужен следующий ответ от меня.");
+        }
+        return sb.toString();
+    }
+}

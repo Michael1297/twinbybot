@@ -1,0 +1,136 @@
+package io.github.michael1297.twinbybot.client;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import android.accessibilityservice.AccessibilityService;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
+import android.view.accessibility.AccessibilityEvent;
+import android.view.accessibility.AccessibilityNodeInfo;
+
+/**
+ * Read-only accessibility service: when Twinby's screen settles, sends what is on it to the server
+ * and hands the answer to {@link ActionExecutor}. Has no gesture capability by design.
+ */
+public class ObserverService extends AccessibilityService {
+
+    static final String TWINBY_PACKAGE = "com.twinby";
+
+    private static final String TAG = "TwinbyBot";
+    private static final long SETTLE_DELAY_MS = 700;
+    private static final long RESEND_SAME_SCREEN_MS = 60_000;
+
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean inFlight = new AtomicBoolean(false);
+    private final Runnable capture = this::captureAndSend;
+
+    private BotSettings settings;
+    private BotApi api;
+    private ActionExecutor executor;
+    private ExecutorService network;
+
+    private int lastSignature;
+    private long lastSentAt;
+    private boolean pendingWhileBusy;
+
+    @Override
+    protected void onServiceConnected() {
+        settings = new BotSettings(this);
+        api = new BotApi(settings);
+        executor = new ActionExecutor(this, settings);
+        network = Executors.newSingleThreadExecutor();
+        Notifications.ensureChannels(this);
+        Notifications.status(this, settings.isConfigured() ? "подключение…" : "не настроен сервер");
+    }
+
+    @Override
+    public void onAccessibilityEvent(AccessibilityEvent event) {
+        if (event.getPackageName() == null || !TWINBY_PACKAGE.equals(event.getPackageName().toString())) {
+            return;
+        }
+        // Debounce: Flutter fires many content-changed events per frame during animations.
+        main.removeCallbacks(capture);
+        main.postDelayed(capture, SETTLE_DELAY_MS);
+    }
+
+    @SuppressWarnings("deprecation") // recycle() is a no-op from API 33 but still needed below it
+    private void captureAndSend() {
+        if (settings == null || !settings.isConfigured()) {
+            return;
+        }
+        AccessibilityNodeInfo root = getRootInActiveWindow();
+        if (root == null) {
+            return;
+        }
+        Snapshot snapshot;
+        try {
+            if (root.getPackageName() == null || !TWINBY_PACKAGE.equals(root.getPackageName().toString())) {
+                return;
+            }
+            snapshot = ScreenReader.read(root);
+        } finally {
+            root.recycle();
+        }
+
+        int signature = snapshot.signature();
+        long now = SystemClock.elapsedRealtime();
+        if (signature == lastSignature && now - lastSentAt < RESEND_SAME_SCREEN_MS) {
+            return;
+        }
+        if (!inFlight.compareAndSet(false, true)) {
+            // The server is still thinking about the previous screen; look again when it answers.
+            pendingWhileBusy = true;
+            return;
+        }
+        lastSignature = signature;
+        lastSentAt = now;
+        boolean canSwipe = settings.autoSwipe() && AutoSwipeService.instance() != null;
+
+        network.execute(() -> {
+            ObserveResponse response = null;
+            Exception error = null;
+            try {
+                response = api.observe(snapshot, canSwipe);
+            } catch (Exception e) {
+                error = e;
+            }
+            ObserveResponse result = response;
+            Exception failure = error;
+            main.post(() -> onAnswer(result, failure));
+        });
+    }
+
+    private void onAnswer(ObserveResponse response, Exception error) {
+        inFlight.set(false);
+        if (response != null) {
+            Notifications.status(this, response.status);
+            executor.execute(response.actions);
+        } else {
+            Log.w(TAG, "observe failed", error);
+            Notifications.status(this, "нет связи с сервером: " + (error == null ? "" : error.getMessage()));
+        }
+        if (pendingWhileBusy) {
+            pendingWhileBusy = false;
+            main.postDelayed(capture, SETTLE_DELAY_MS);
+        }
+    }
+
+    @Override
+    public void onInterrupt() {
+        main.removeCallbacks(capture);
+    }
+
+    @Override
+    public void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        if (network != null) {
+            network.shutdownNow();
+        }
+        Notifications.clearStatus(this);
+        super.onDestroy();
+    }
+}

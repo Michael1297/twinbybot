@@ -1,0 +1,36 @@
+package io.github.michael1297.twinbybot.device;
+
+/**
+ * A command for the Android client. In copilot mode the server only sends NOTIFY, COPY_TEXT and STOP;
+ * SWIPE_* and BACK are produced only when auto-like is enabled.
+ *
+ * @param ref stable key of what the action is about (e.g. {@code decision:12}, {@code draft:7}); the same screen is
+ *            observed many times, so the client shows a notification or copies text only once per ref
+ */
+public record DeviceAction(Type type, String title, String text, long delayMs, String ref) {
+
+    public enum Type {
+        NOTIFY,
+        COPY_TEXT,
+        SWIPE_RIGHT,
+        SWIPE_LEFT,
+        BACK,
+        STOP
+    }
+
+    public static DeviceAction notify(String ref, String title, String text) {
+        return new DeviceAction(Type.NOTIFY, title, text, 0, ref);
+    }
+
+    public static DeviceAction copy(String ref, String text) {
+        return new DeviceAction(Type.COPY_TEXT, null, text, 0, ref);
+    }
+
+    public static DeviceAction stop(String reason) {
+        return new DeviceAction(Type.STOP, "Бот остановлен", reason, 0, "stop:" + reason);
+    }
+
+    public static DeviceAction gesture(Type type, long delayMs, String ref) {
+        return new DeviceAction(type, null, null, delayMs, ref);
+    }
+}

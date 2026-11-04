@@ -1,0 +1,94 @@
+package io.github.michael1297.twinbybot.observe;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Service;
+
+import io.github.michael1297.twinbybot.device.DeviceAction;
+import io.github.michael1297.twinbybot.device.ObserveRequest;
+import io.github.michael1297.twinbybot.device.ObserveResponse;
+import io.github.michael1297.twinbybot.notify.Notifier;
+import io.github.michael1297.twinbybot.policy.PolicyEngine;
+import io.github.michael1297.twinbybot.screen.Screen;
+import io.github.michael1297.twinbybot.screen.ScreenClassifier;
+import io.github.michael1297.twinbybot.screen.ScreenType;
+
+/**
+ * Entry point for every observation from the phone: classify the screen, stop on limits and blocks,
+ * otherwise hand over to the feed or chat advisor.
+ * Not transactional on purpose: OpenAI calls take seconds and SQLite has a single connection.
+ */
+@Service
+public class ObserveService {
+
+    private static final Logger log = LoggerFactory.getLogger(ObserveService.class);
+
+    private final ScreenClassifier classifier;
+    private final PolicyEngine policy;
+    private final FeedAdvisor feed;
+    private final ChatAdvisor chat;
+    private final Notifier notifier;
+
+    public ObserveService(ScreenClassifier classifier, PolicyEngine policy, FeedAdvisor feed, ChatAdvisor chat,
+            Notifier notifier) {
+        this.classifier = classifier;
+        this.policy = policy;
+        this.feed = feed;
+        this.chat = chat;
+        this.notifier = notifier;
+    }
+
+    public ObserveResponse observe(ObserveRequest request) {
+        Screen screen = new Screen(request);
+        ScreenType type = classifier.classify(screen);
+        log.debug("device={} screen={}", request.deviceId(), type);
+
+        Optional<Duration> stopFor = PolicyEngine.pauseFor(type);
+        if (stopFor.isPresent()) {
+            boolean alreadyPaused = policy.currentPause().isPresent();
+            policy.pause(type, stopFor.get());
+            if (!alreadyPaused) {
+                notifier.send("Бот на паузе", describe(type));
+            }
+            return ObserveResponse.of(type, status(), List.of(DeviceAction.stop(describe(type))));
+        }
+
+        if (policy.currentPause().isPresent()) {
+            return ObserveResponse.of(type, status(), List.of());
+        }
+
+        List<DeviceAction> actions = switch (type) {
+            case FEED -> feed.advise(screen);
+            case MATCH -> chat.onMatch(screen);
+            case CHAT -> chat.onChat(screen);
+            case PAYWALL -> request.autoSwipe() && policy.canAutoSwipe()
+                    ? List.of(DeviceAction.gesture(DeviceAction.Type.BACK, policy.nextActionDelayMs(), "paywall"))
+                    : List.of();
+            default -> List.of();
+        };
+        return ObserveResponse.of(type, status(), actions);
+    }
+
+    String status() {
+        return policy.currentPause()
+                .map(p -> "paused: " + p.reason() + (p.until() == null ? " (until resumed)" : " until " + p.until()))
+                .orElse(policy.autoLikeEnabled() ? "auto-like" : "copilot");
+    }
+
+    static String describe(ScreenType type) {
+        return switch (type) {
+            case ANOMALY_LIMIT -> "Twinby: «Слишком много лайков». Пауза на 24 часа.";
+            case LIKES_LIMIT -> "Лайки на сегодня закончились. Пауза на 12 часов.";
+            case MESSAGE_RATE_LIMIT -> "Twinby просит реже отправлять сообщения. Пауза на час.";
+            case BLOCKED -> "Аккаунт заблокирован. Бот остановлен до ручного возобновления.";
+            case RESTRICTED -> "Аккаунт ограничен. Бот остановлен до ручного возобновления.";
+            case VERIFICATION -> "Twinby просит пройти верификацию. Пройдите её сами и возобновите бота.";
+            case CAPTCHA -> "Капча. Пройдите её сами и возобновите бота.";
+            default -> type.name();
+        };
+    }
+}
