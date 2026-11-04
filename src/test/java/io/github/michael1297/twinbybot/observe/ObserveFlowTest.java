@@ -40,9 +40,13 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "twinby.device-token=test-token")
+@SpringBootTest(properties = {
+        "twinby.device-token=" + ObserveFlowTest.TOKEN,
+        "TWINBY_HOME=target/test-home"})
 @AutoConfigureMockMvc
 class ObserveFlowTest {
+
+    static final String TOKEN = "test-token-0123456789abcdef";
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) throws IOException {
@@ -119,7 +123,7 @@ class ObserveFlowTest {
         assertThat(whilePaused.actions()).isEmpty();
         verify(openAi, never()).completeJson(anyString(), any(), eq("profile_score"), any());
 
-        mvc.perform(post("/api/v1/resume").header("X-Device-Token", "test-token")).andExpect(status().isOk());
+        mvc.perform(post("/api/v1/resume").header("X-Device-Token", TOKEN)).andExpect(status().isOk());
         assertThat(observe(Screens.feedCard("Анна", 27, "Горы").request()).actions()).hasSize(1);
     }
 
@@ -175,7 +179,7 @@ class ObserveFlowTest {
 
     @Test
     void statusEndpointReportsCopilot() throws Exception {
-        String body = mvc.perform(get("/api/v1/status").header("X-Device-Token", "test-token"))
+        String body = mvc.perform(get("/api/v1/status").header("X-Device-Token", TOKEN))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
@@ -184,7 +188,7 @@ class ObserveFlowTest {
 
     private ObserveResponse observe(ObserveRequest request) throws Exception {
         String body = mvc.perform(post("/api/v1/observe")
-                        .header("X-Device-Token", "test-token")
+                        .header("X-Device-Token", TOKEN)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(mapper.writeValueAsString(request)))
                 .andExpect(status().isOk())

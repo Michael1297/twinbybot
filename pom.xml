@@ -14,6 +14,8 @@
     <groupId>io.github.michael1297</groupId>
     <artifactId>TwinbyBot</artifactId>
     <version>1.0-SNAPSHOT</version>
+    <!-- jar by default (mvn package); war for an external Tomcat 10.1+ (mvn package -Pwar) -->
+    <packaging>${packaging.type}</packaging>
     <name>TwinbyBot</name>
     <description>Copilot for Twinby: scores profiles and drafts messages with OpenAI</description>
 
@@ -21,7 +23,25 @@
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <sqlite-jdbc.version>3.46.1.0</sqlite-jdbc.version>
+        <packaging.type>jar</packaging.type>
     </properties>
+
+    <profiles>
+        <profile>
+            <id>war</id>
+            <properties>
+                <packaging.type>war</packaging.type>
+            </properties>
+            <dependencies>
+                <!-- Tomcat provides the servlet container; Boot keeps it in WEB-INF/lib-provided so java -jar still works -->
+                <dependency>
+                    <groupId>org.springframework.boot</groupId>
+                    <artifactId>spring-boot-starter-tomcat</artifactId>
+                    <scope>provided</scope>
+                </dependency>
+            </dependencies>
+        </profile>
+    </profiles>
 
     <dependencies>
         <dependency>
@@ -54,6 +74,8 @@
     </dependencies>
 
     <build>
+        <!-- target/twinby-bot.jar or target/twinby-bot.war; the war deploys under /twinby-bot -->
+        <finalName>twinby-bot</finalName>
         <plugins>
             <plugin>
                 <groupId>org.springframework.boot</groupId>

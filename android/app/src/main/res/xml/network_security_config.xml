@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The bot server usually runs on a home PC (http://192.168.x.x:8080). Prefer HTTPS or a VPN such as Tailscale:
-     over plain HTTP the device token and screen text travel unencrypted on the local network. -->
+<!-- The bot server runs on an internet-facing VM: HTTPS only, certificates from the system store
+     (e.g. Let's Encrypt). The device token and screen text never travel in clear text. -->
 <network-security-config>
-    <base-config cleartextTrafficPermitted="true" />
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
 </network-security-config>

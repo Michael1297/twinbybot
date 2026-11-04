@@ -1,8 +1,13 @@
+# Everything lives in TWINBY_HOME (default ~/twinby-bot of the user running java or Tomcat):
+# the SQLite database and an optional application.yml that overrides anything below.
+# Works the same for the jar and for the war in Tomcat.
 spring:
   application:
     name: twinby-bot
+  config:
+    import: optional:file:${TWINBY_HOME:${user.home}/twinby-bot}/application.yml
   datasource:
-    url: jdbc:sqlite:${TWINBY_DB:./data/twinby-bot.db}
+    url: jdbc:sqlite:${TWINBY_DB:${TWINBY_HOME:${user.home}/twinby-bot}/twinby-bot.db}
     driver-class-name: org.sqlite.JDBC
     hikari:
       # SQLite allows a single writer; one connection avoids SQLITE_BUSY
@@ -16,12 +21,14 @@ spring:
     init:
       mode: always
 
+# Only for the jar; in Tomcat the port and HTTPS come from Tomcat's server.xml.
 server:
   port: ${PORT:8080}
 
 twinby:
-  # Shared secret the Android client sends in the X-Device-Token header
-  device-token: ${TWINBY_DEVICE_TOKEN:change-me}
+  # Shared secret the Android client sends in the X-Device-Token header.
+  # Required, at least 24 characters: the server is reachable from the internet.
+  device-token: ${TWINBY_DEVICE_TOKEN:}
   openai:
     api-key: ${OPENAI_API_KEY:}
     base-url: https://api.openai.com/v1

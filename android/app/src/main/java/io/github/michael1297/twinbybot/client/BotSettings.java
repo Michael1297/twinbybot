@@ -19,8 +19,9 @@ public final class BotSettings {
         this.prefs = context.getApplicationContext().getSharedPreferences("twinbybot", Context.MODE_PRIVATE);
     }
 
+    /** Base URL including the Tomcat context path, e.g. {@code https://bot.example.com/twinby-bot}. */
     public String serverUrl() {
-        return prefs.getString(KEY_SERVER_URL, "http://192.168.1.10:8080");
+        return prefs.getString(KEY_SERVER_URL, "");
     }
 
     public void setServerUrl(String value) {
@@ -58,6 +59,6 @@ public final class BotSettings {
     }
 
     public boolean isConfigured() {
-        return serverUrl().startsWith("http") && !deviceToken().isEmpty();
+        return serverUrl().startsWith("https://") && !deviceToken().isEmpty();
     }
 }

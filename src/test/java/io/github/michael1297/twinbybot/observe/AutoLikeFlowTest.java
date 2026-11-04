@@ -26,6 +26,8 @@ import io.github.michael1297.twinbybot.device.ObserveResponse;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 
 @SpringBootTest(properties = {
+        "twinby.device-token=test-token-0123456789abcdef",
+        "TWINBY_HOME=target/test-home",
         "twinby.policy.auto-like=true",
         "twinby.policy.max-auto-likes-per-day=1",
         "twinby.policy.min-action-delay=10ms",

@@ -17,11 +17,18 @@ import jakarta.servlet.http.HttpServletResponse;
 public class DeviceTokenInterceptor implements HandlerInterceptor, WebMvcConfigurer {
 
     static final String HEADER = "X-Device-Token";
+    static final int MIN_TOKEN_LENGTH = 24;
 
     private final byte[] expected;
 
     public DeviceTokenInterceptor(BotProperties properties) {
-        this.expected = properties.deviceToken().getBytes(StandardCharsets.UTF_8);
+        String token = properties.deviceToken();
+        // The server faces the internet: refuse to start with a missing or guessable token.
+        if (token == null || token.strip().length() < MIN_TOKEN_LENGTH) {
+            throw new IllegalStateException("twinby.device-token (TWINBY_DEVICE_TOKEN) must be set to at least "
+                    + MIN_TOKEN_LENGTH + " characters, e.g. the output of: openssl rand -hex 24");
+        }
+        this.expected = token.strip().getBytes(StandardCharsets.UTF_8);
     }
 
     @Override

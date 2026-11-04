@@ -8,17 +8,58 @@
 `com.twinby.guard`, который отличает синтетические касания, accessibility-сервисы с правом жестов и
 неподвижный телефон.
 
-## Запуск
+## Сборка
+
+| Команда | Результат |
+|---|---|
+| `mvn clean package` | `target/twinby-bot.jar` — запускается `java -jar`, Tomcat встроен |
+| `mvn clean package -Pwar` | `target/twinby-bot.war` — для внешнего Tomcat 10.1+ (Java 17+) |
+
+War тоже запускается через `java -jar` (встроенный Tomcat лежит в `WEB-INF/lib-provided`).
+
+## Настройка
+
+| Переменная | Что | По умолчанию |
+|---|---|---|
+| `TWINBY_DEVICE_TOKEN` | **обязательно**, ≥ 24 символов (`openssl rand -hex 24`); без него сервер не стартует | — |
+| `OPENAI_API_KEY` | ключ OpenAI | — |
+| `OPENAI_MODEL` | модель | `gpt-4o-mini` |
+| `TWINBY_HOME` | каталог данных: `twinby-bot.db` и необязательный `application.yml` | `~/twinby-bot` пользователя, под которым запущен java/Tomcat |
+| `TWINBY_DB` | путь к файлу БД, если не в `TWINBY_HOME` | `$TWINBY_HOME/twinby-bot.db` |
+
+Критерии отбора, стиль переписки и лимиты — блок `twinby` в
+[application.yml](src/main/resources/application.yml). Переопределять их удобно в `$TWINBY_HOME/application.yml`
+(он подхватывается сам, перекрывает встроенный и не требует пересборки).
+
+Локально:
 
 ```bash
-export OPENAI_API_KEY=sk-...
-export TWINBY_DEVICE_TOKEN=какой-нибудь-длинный-секрет
-mvn spring-boot:run
+export TWINBY_DEVICE_TOKEN=$(openssl rand -hex 24) OPENAI_API_KEY=sk-...
+java -jar target/twinby-bot.jar          # http://localhost:8080
 ```
 
-БД — SQLite в `./data/twinby-bot.db` (переопределяется `TWINBY_DB`). Модель — `OPENAI_MODEL`
-(по умолчанию `gpt-4o-mini`). Критерии отбора, стиль переписки и лимиты — в
-[application.yml](src/main/resources/application.yml), блок `twinby`.
+## Деплой в Tomcat на виртуалке
+
+1. Tomcat **10.1 или 11** (Spring Boot 3 — это Jakarta EE; Tomcat 9 не подойдёт), Java 17+.
+2. Переменные окружения — в `$CATALINA_BASE/bin/setenv.sh`:
+
+   ```bash
+   export TWINBY_DEVICE_TOKEN=...   # тот же, что в приложении на телефоне
+   export OPENAI_API_KEY=sk-...
+   export TWINBY_HOME=/var/lib/twinby-bot   # каталог должен быть доступен на запись пользователю tomcat
+   ```
+
+   (на systemd-установках вместо этого — `Environment=` в unit-файле Tomcat).
+3. `cp target/twinby-bot.war $CATALINA_BASE/webapps/` → приложение по адресу `https://<хост>/twinby-bot/`.
+   Чтобы было в корне — назовите файл `ROOT.war`.
+4. **HTTPS обязателен**: Android-клиент не ходит по `http`. Варианты — Nginx/Caddy перед Tomcat с сертификатом
+   Let's Encrypt (нужен домен, подойдёт бесплатный вроде DuckDNS), или HTTPS-коннектор в `server.xml` Tomcat.
+   Снаружи открыть только 443; порт 8080 Tomcat — закрыть файрволом.
+5. Проверка: `curl -H "X-Device-Token: $TWINBY_DEVICE_TOKEN" https://<хост>/twinby-bot/api/v1/status`.
+
+**Передеплой**: sqlite-jdbc загружает нативную библиотеку, и горячий redeploy war в работающем Tomcat может
+упасть с `UnsatisfiedLinkError ... already loaded in another classloader`. Обновляйте с перезапуском Tomcat
+(или положите `sqlite-jdbc-*.jar` в `$CATALINA_BASE/lib`).
 
 ## API
 

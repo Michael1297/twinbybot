@@ -65,11 +65,11 @@ public class MainActivity extends Activity {
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(padding, padding, padding, padding);
 
-        column.addView(label("Адрес сервера"));
+        column.addView(label("Адрес сервера (только https, с путём приложения в Tomcat)"));
         serverUrl = new EditText(this);
         serverUrl.setText(settings.serverUrl());
         serverUrl.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        serverUrl.setHint("http://192.168.1.10:8080");
+        serverUrl.setHint("https://bot.example.com/twinby-bot");
         column.addView(serverUrl);
 
         column.addView(label("Токен устройства (TWINBY_DEVICE_TOKEN на сервере)"));
@@ -79,7 +79,12 @@ public class MainActivity extends Activity {
         column.addView(token);
 
         column.addView(button("Сохранить", () -> {
-            settings.setServerUrl(serverUrl.getText().toString());
+            String url = serverUrl.getText().toString().trim();
+            if (!url.startsWith("https://")) {
+                serverStatus.setText("Адрес должен начинаться с https://");
+                return;
+            }
+            settings.setServerUrl(url);
             settings.setDeviceToken(token.getText().toString());
             refreshStatus();
         }));
