@@ -31,7 +31,47 @@ War тоже запускается через `java -jar` (встроенный
 [application.yml](src/main/resources/application.yml). Переопределять их удобно в `$TWINBY_HOME/application.yml`
 (он подхватывается сам, перекрывает встроенный и не требует пересборки).
 
-Локально:
+### Токен устройства (`TWINBY_DEVICE_TOKEN`)
+
+Его не нужно нигде получать: это пароль, который вы придумываете сами. Одна и та же строка задаётся
+на сервере и в приложении на телефоне. Без него, или если он короче 24 символов, сервер не стартует с ошибкой
+`twinby.device-token (TWINBY_DEVICE_TOKEN) must be set to at least 24 characters`.
+
+**1. Сгенерировать** случайную строку (любой способ, получится 48 символов):
+
+```bash
+openssl rand -hex 24                                         # Linux, macOS, Git Bash
+```
+
+```powershell
+$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); -join ($b | % { $_.ToString('x2') })   # Windows PowerShell
+```
+
+```bash
+python -c "import secrets; print(secrets.token_hex(24))"     # где есть Python
+```
+
+**2. Задать на сервере** — одним из способов:
+
+- переменная окружения `TWINBY_DEVICE_TOKEN`:
+  - Tomcat: `export TWINBY_DEVICE_TOKEN=...` в `$CATALINA_BASE/bin/setenv.sh` (см. «Деплой в Tomcat»);
+  - `java -jar`: `export TWINBY_DEVICE_TOKEN=...` перед запуском;
+  - IntelliJ IDEA: Run → Edit Configurations… → `TwinbyBotApplication` → Environment variables →
+    `TWINBY_DEVICE_TOKEN=...`;
+- или в файле `~/twinby-bot/application.yml` (`$TWINBY_HOME/application.yml`) пользователя, под которым
+  запущен сервер:
+
+  ```yaml
+  twinby:
+    device-token: 3f1c...ваша-строка...9a7e
+  ```
+
+**3. Ввести на телефоне** ту же строку в поле «Токен устройства» в приложении TwinbyBot и нажать «Сохранить».
+
+Сменить токен — заменить строку на сервере, перезапустить его и ввести новую в приложении.
+Не публикуйте токен и не коммитьте его: по нему доступны ваши решения и черновики через API.
+
+### Локальный запуск
 
 ```bash
 export TWINBY_DEVICE_TOKEN=$(openssl rand -hex 24) OPENAI_API_KEY=sk-...

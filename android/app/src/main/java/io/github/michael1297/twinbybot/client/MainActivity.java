@@ -10,11 +10,13 @@ import android.app.AlertDialog;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
+import android.view.WindowInsets;
 import android.widget.Button;
 import android.widget.CompoundButton;
 import android.widget.EditText;
@@ -115,7 +117,25 @@ public class MainActivity extends Activity {
 
         ScrollView scroll = new ScrollView(this);
         scroll.addView(column);
+        scroll.setOnApplyWindowInsetsListener(MainActivity::padForSystemBars);
         return scroll;
+    }
+
+    /**
+     * With targetSdk 35 Android 15 draws the app edge-to-edge, under the status and navigation bars;
+     * pad the content so the first label is not hidden behind the status bar.
+     */
+    @SuppressWarnings("deprecation") // getSystemWindowInset* is the only option below API 30
+    private static WindowInsets padForSystemBars(View view, WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Insets bars = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+        } else {
+            view.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+        }
+        return insets;
     }
 
     private void onAutoSwipeChanged(CompoundButton view, boolean checked) {
