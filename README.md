@@ -11,12 +11,12 @@
 
 ## Сборка
 
-| Команда | Результат |
-|---|---|
-| `mvn clean package` | `target/twinby-bot.jar` — запускается `java -jar`, Tomcat встроен |
-| `mvn clean package -Pwar` | `target/twinby-bot.war` — для внешнего Tomcat 10.1+ (Java 17+) |
+`mvn clean package` собирает сразу оба файла:
 
-War тоже запускается через `java -jar` (встроенный Tomcat лежит в `WEB-INF/lib-provided`).
+| Файл | Для чего |
+|---|---|
+| `target/twinby-bot.jar` | запускается `java -jar`, Tomcat встроен |
+| `target/twinby-bot.war` | для внешнего Tomcat 10.1+ (Java 17+), разворачивается под `/twinby-bot` |
 
 ## Настройка
 

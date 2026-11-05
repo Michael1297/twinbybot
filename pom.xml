@@ -14,8 +14,7 @@
     <groupId>io.github.michael1297</groupId>
     <artifactId>TwinbyBot</artifactId>
     <version>1.0-SNAPSHOT</version>
-    <!-- jar by default (mvn package); war for an external Tomcat 10.1+ (mvn package -Pwar) -->
-    <packaging>${packaging.type}</packaging>
+       <packaging>jar</packaging>
     <name>TwinbyBot</name>
     <description>Copilot for Twinby: scores profiles and drafts messages with OpenAI</description>
 
@@ -23,7 +22,6 @@
         <java.version>17</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <sqlite-jdbc.version>3.46.1.0</sqlite-jdbc.version>
-        <packaging.type>jar</packaging.type>
         <!-- 1.1.x is the Spring AI line for Spring Boot 3.x (2.x requires Boot 4) -->
         <spring-ai.version>1.1.8</spring-ai.version>
     </properties>
@@ -40,24 +38,12 @@
         </dependencies>
     </dependencyManagement>
 
-    <profiles>
-        <profile>
-            <id>war</id>
-            <properties>
-                <packaging.type>war</packaging.type>
-            </properties>
-            <dependencies>
-                <!-- Tomcat provides the servlet container; Boot keeps it in WEB-INF/lib-provided so java -jar still works -->
-                <dependency>
-                    <groupId>org.springframework.boot</groupId>
-                    <artifactId>spring-boot-starter-tomcat</artifactId>
-                    <scope>provided</scope>
-                </dependency>
-            </dependencies>
-        </profile>
-    </profiles>
-
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-tomcat</artifactId>
+            <scope>provided</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>
@@ -108,6 +94,23 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
+            </plugin>
+            <!-- Plain war next to the Boot jar, from the same classes, for an external Tomcat -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-war-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>war</goal>
+                        </goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <attachClasses>false</attachClasses>
+                    <failOnMissingWebXml>false</failOnMissingWebXml>
+                </configuration>
             </plugin>
         </plugins>
     </build>
