@@ -1,2 +1,4 @@
 org.springframework.context.ApplicationListener=\
 io.github.michael1297.twinbybot.config.DatabaseDirectoryInitializer
+org.springframework.boot.env.EnvironmentPostProcessor=\
+io.github.michael1297.twinbybot.config.LineEndingCleaner
