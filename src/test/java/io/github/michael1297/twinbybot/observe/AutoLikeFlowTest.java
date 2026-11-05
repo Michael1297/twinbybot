@@ -51,7 +51,7 @@ class AutoLikeFlowTest {
     @Test
     void swipesOncePerCardAndStopsAtDailyCap() throws Exception {
         when(ai.complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class))).thenReturn(
-                new ProfileScorer.Answer("LIKE", 90, List.of("ok"), List.of()));
+                new ProfileScorer.Answer("LIKE", 90, List.of("ok"), List.of(), null));
 
         ObserveResponse phoneCannotSwipe = observeService.observe(Screens.feedCard("Анна", 27, "Горы").request());
         ObserveResponse first = observeService.observe(Screens.feedCard("Анна", 27, "Горы").autoSwipe().request());

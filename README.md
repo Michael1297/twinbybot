@@ -40,6 +40,33 @@ War тоже запускается через `java -jar` (встроенный
 [application.yml](src/main/resources/application.yml). Переопределять их удобно в `$TWINBY_HOME/application.yml`
 (он подхватывается сам, перекрывает встроенный и не требует пересборки).
 
+### Фильтры анкет
+
+Жёсткие фильтры по полям анкеты Twinby — анкета, не прошедшая фильтр, пропускается при любой оценке, в причинах
+будет «Фильтр: …». Поля (дети, курение, алкоголь, рост, цель знакомства, образование, знак зодиака, города)
+модель читает с карточки при оценке; верификация и расстояние проверяются по тексту карточки без ИИ.
+
+```yaml
+twinby:
+  scoring:
+    filters:
+      children: without        # any | without | with
+      smoking: non-smoker      # any | non-smoker
+      alcohol: not-often       # any | non-drinker | not-often
+      min-height: 165          # см, 0 — без ограничения
+      max-height: 0
+      looking-for: serious     # any | serious
+      education: any           # any | higher
+      verified-only: false
+      max-distance-km: 30      # 0 — без ограничения
+      zodiac-exclude: []       # [Скорпион, Близнецы]
+      unknown: pass            # pass | skip — если поле в анкете не указано
+```
+
+Красными флагами (лайк тогда не ставится) модель помечает, кроме фейков, рекламы и продажи услуг, ещё и
+упоминание **нескольких городов** («Москва / Санкт-Петербург») и **Дубая** — это в промпте
+[profile-scoring.md](src/main/resources/prompts/profile-scoring.md).
+
 ### Токен устройства (`TWINBY_DEVICE_TOKEN`)
 
 Его не нужно нигде получать: это пароль, который вы генерируете сами (`openssl rand -hex 24`) и вписываете

@@ -32,7 +32,7 @@ class AiClientTest {
 
         ProfileScorer.Answer answer = client.complete("system", "user", List.of(), ProfileScorer.Answer.class);
 
-        assertThat(answer).isEqualTo(new ProfileScorer.Answer("LIKE", 81, List.of("горы"), List.of()));
+        assertThat(answer).isEqualTo(new ProfileScorer.Answer("LIKE", 81, List.of("горы"), List.of(), null));
     }
 
     @Test

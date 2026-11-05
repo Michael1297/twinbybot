@@ -97,6 +97,20 @@ twinby:
     criteria: >
       Естественные фото с видимым лицом, заполненное описание, общие интересы.
       Избегать пустых анкет, фейков, грубости в описании.
+    # Hard filters on Twinby's profile fields: a filtered profile is skipped whatever its score.
+    # The model reads the fields off the card; "unknown" decides what happens when the card does not say.
+    filters:
+      children: any          # any | without (skip if has children) | with (only with children)
+      smoking: any           # any | non-smoker (skip "yes" and "sometimes")
+      alcohol: any           # any | non-drinker (skip "often" and "sometimes") | not-often (skip "often")
+      min-height: 0          # cm, 0 = no limit
+      max-height: 0          # cm, 0 = no limit
+      looking-for: any       # any | serious (skip "casual" and "friendship")
+      education: any         # any | higher
+      verified-only: false   # skip profiles without the verification mark (checked without AI)
+      max-distance-km: 0     # skip if the card says farther than this many km (checked without AI), 0 = off
+      zodiac-exclude: []     # e.g. [Скорпион, Близнецы]
+      unknown: pass          # pass | skip: a profile that does not state a filtered field
   conversation:
     # Who "you" are in the chats; goes into the drafting prompt
     persona: >

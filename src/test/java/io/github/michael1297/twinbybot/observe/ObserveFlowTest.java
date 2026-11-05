@@ -73,7 +73,7 @@ class ObserveFlowTest {
         }
         when(ai.isConfigured()).thenReturn(true);
         when(ai.complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class))).thenReturn(
-                new ProfileScorer.Answer("LIKE", 88, List.of("Горы и походы — как у вас"), List.of()));
+                new ProfileScorer.Answer("LIKE", 88, List.of("Горы и походы — как у вас"), List.of(), null));
         when(ai.complete(anyString(), anyString(), any(), eq(ConversationAgent.Answer.class), any())).thenReturn(
                 new ConversationAgent.Answer("Алтай! Какой маршрут?", false, ""));
     }
