@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -100,7 +101,12 @@ public class AdAdvisor {
     private static final int MAX_AI_CANDIDATES = 40;
     /** Lines that end an ad block: its legal details and its call to action. */
     private static final Pattern AD_TAIL = Pattern.compile("^(подробнее|узнать больше|перейти.*|установить.*|"
-            + "заказать.*|купить.*|подключить.*|learn more|install.*|more)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            + "заказать.*|купить.*|подключить.*|свайпнуть.*|learn more|install.*|more)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Twinby's own hint on feed ads that have no cross: "Свайпнуть вправо" — the ad goes away with that swipe. */
+    private static final Pattern SWIPE_HINT = Pattern.compile(
+            "^(свайп\\p{L}*|смахн\\p{L}*|swipe)\\s+(вправо|влево|right|left)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final int BAND_BEFORE = 3;
     private static final int BAND_AFTER = 20;
 
@@ -125,6 +131,16 @@ public class AdAdvisor {
         long attempt = clock.millis() / RETRY_MS;
         Area area = adArea(screen, adActivity);
         Optional<CloseButton> close = findCloseButton(screen, area, RANK_ICON);
+        if (close.isEmpty() && !adActivity) {
+            // No cross by the rules, but Twinby says how this ad is dismissed: trust that over a guess by the model.
+            Optional<DeviceAction.Type> swipe = swipeHint(screen);
+            if (swipe.isPresent()) {
+                log.info("Ad: no close button, swiping {} as the ad's hint says; ad area {}",
+                        swipe.get() == DeviceAction.Type.SWIPE_RIGHT ? "right" : "left", area);
+                return List.of(DeviceAction.gesture(swipe.get(), policy.nextActionDelayMs(),
+                        "ad-swipe-hint:" + attempt));
+            }
+        }
         if (close.isEmpty()) {
             close = askModel(screen, area);
         }
@@ -148,6 +164,19 @@ public class AdAdvisor {
         return List.of(DeviceAction.notify("ad-noclose:" + signature, "Реклама: крестик не найден",
                 "Закройте её сами. Чтобы бот научился её закрывать, включите на сервере TWINBY_DUMP_SCREENS=true "
                         + "и пришлите файл из папки dumps с AD в имени."));
+    }
+
+    /** The direction from a "Свайпнуть вправо / влево" line on screen, if Twinby shows one. */
+    static Optional<DeviceAction.Type> swipeHint(Screen screen) {
+        for (String line : screen.lines()) {
+            Matcher m = SWIPE_HINT.matcher(line);
+            if (m.matches()) {
+                String direction = m.group(2).toLowerCase(Locale.ROOT);
+                return Optional.of(direction.equals("вправо") || direction.equals("right")
+                        ? DeviceAction.Type.SWIPE_RIGHT : DeviceAction.Type.SWIPE_LEFT);
+            }
+        }
+        return Optional.empty();
     }
 
     /** Rules only, anywhere in the screen's top-right corner: whether an unrecognised screen may be an ad. */

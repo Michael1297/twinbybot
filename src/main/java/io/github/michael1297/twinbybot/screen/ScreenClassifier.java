@@ -52,21 +52,29 @@ public class ScreenClassifier {
     private static final Pattern ADVERTISER_ID = Pattern.compile(
             "(?<![\\p{L}\\d])(инн|огрн|огрнип)\\s*[:№]?\\s*\\d{10,15}", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
+    /** Twinby's button with the ad's details, on feed ads that print no erid/ИНН themselves. */
+    private static final Pattern AD_INFO = Pattern.compile("^(о рекламе|об объявлении|about (this )?ad)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
     /**
-     * Marking no profile carries: an erid token, or the sponsored label together with the advertiser's ИНН/ОГРН.
-     * Twinby marks its own Premium promos the same way, and those count as ads too.
+     * Marking no profile carries: an erid token, or the sponsored label together with the advertiser's ИНН/ОГРН or
+     * Twinby's "О рекламе" button. Twinby marks its own Premium promos the same way, and those count as ads too.
      */
     public static boolean hasLegalAdMarking(Screen screen) {
         List<String> lines = screen.lines();
         if (lines.stream().anyMatch(line -> ERID.matcher(line).find())) {
             return true;
         }
-        return hasAdLabel(screen) && lines.stream().anyMatch(line -> ADVERTISER_ID.matcher(line).find());
+        return hasAdLabel(screen) && lines.stream().anyMatch(line -> ADVERTISER_ID.matcher(line).find()
+                || AD_INFO.matcher(line).matches());
     }
 
-    /** A line with an erid token or the advertiser's ИНН/ОГРН: the legal details printed at the bottom of an ad. */
+    /**
+     * A line with an erid token, the advertiser's ИНН/ОГРН or Twinby's "О рекламе" button: the details printed at
+     * the bottom of an ad.
+     */
     public static boolean isAdMarking(String line) {
-        return ERID.matcher(line).find() || ADVERTISER_ID.matcher(line).find();
+        return ERID.matcher(line).find() || ADVERTISER_ID.matcher(line).find() || AD_INFO.matcher(line).matches();
     }
 
     public static boolean isAdLabel(String line) {
