@@ -42,26 +42,31 @@ public class ScreenClassifier {
             "^(реклам\\p{L}*|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
-    /** Russian law marks every ad with an erid token and the advertiser's details (ИНН / ОГРН). */
-    private static final Pattern ERID = Pattern.compile("^erid(\\s*[:：]\\s*|\\s+)\\S+.*$", Pattern.CASE_INSENSITIVE);
-    private static final Pattern ADVERTISER_ID = Pattern.compile("^(инн|огрн|огрнип)\\s*:?\\s*\\d{10,15}.*$",
-            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /**
+     * Russian law marks every ad with an erid token and the advertiser's details (ИНН / ОГРН). They may stand on their
+     * own lines or all in one: "Реклама. ООО “Твинби”. ИНН: 9703149191. 18+ Erid:2W5zFJw7CLz".
+     */
+    private static final Pattern ERID = Pattern.compile(
+            "(?<![\\p{L}\\d])erid\\s*[:：]?\\s*[A-Za-z0-9]{6,}", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final Pattern ADVERTISER_ID = Pattern.compile(
+            "(?<![\\p{L}\\d])(инн|огрн|огрнип)\\s*[:№]?\\s*\\d{10,15}", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /**
-     * Marking no profile carries: an "erid: …" line, or the sponsored label together with the advertiser's ИНН/ОГРН.
-     * Twinby puts such ads into the profile's own subtree, after its text, so the card rules do not see them.
+     * Marking no profile carries: an erid token, or the sponsored label together with the advertiser's ИНН/ОГРН.
+     * Twinby puts such ads into the profile's own subtree, after its text, so the card rules do not see them; it
+     * marks its own Premium promos the same way, and those count as ads too.
      */
     static boolean hasLegalAdMarking(Screen screen) {
         List<String> lines = screen.lines();
-        if (lines.stream().anyMatch(line -> ERID.matcher(line).matches())) {
+        if (lines.stream().anyMatch(line -> ERID.matcher(line).find())) {
             return true;
         }
-        return hasAdLabel(screen) && lines.stream().anyMatch(line -> ADVERTISER_ID.matcher(line).matches());
+        return hasAdLabel(screen) && lines.stream().anyMatch(line -> ADVERTISER_ID.matcher(line).find());
     }
 
-    /** An "erid: …" line or the advertiser's ИНН/ОГРН: the legal details printed at the bottom of an ad. */
+    /** A line with an erid token or the advertiser's ИНН/ОГРН: the legal details printed at the bottom of an ad. */
     public static boolean isAdMarking(String line) {
-        return ERID.matcher(line).matches() || ADVERTISER_ID.matcher(line).matches();
+        return ERID.matcher(line).find() || ADVERTISER_ID.matcher(line).find();
     }
 
     public static boolean isAdLabel(String line) {
@@ -136,10 +141,14 @@ public class ScreenClassifier {
         if (screen.hasBottomInput() && profileExtractor.extract(screen).isEmpty()) {
             return ScreenType.CHAT;
         }
+        // Before the paywall: a Premium promo with the legal ad marking is an ad, closed by its cross.
+        if (hasLegalAdMarking(screen)) {
+            return ScreenType.AD;
+        }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;
         }
-        if (adCardOnTop(screen) || hasLegalAdMarking(screen)) {
+        if (adCardOnTop(screen)) {
             return ScreenType.AD;
         }
         if (profileExtractor.extract(screen).isPresent()) {

@@ -100,7 +100,7 @@ public class AdAdvisor {
     private static final int MAX_AI_CANDIDATES = 40;
     /** Lines that end an ad block: its legal details and its call to action. */
     private static final Pattern AD_TAIL = Pattern.compile("^(подробнее|узнать больше|перейти.*|установить.*|"
-            + "заказать.*|купить.*|learn more|install.*|more)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            + "заказать.*|купить.*|подключить.*|learn more|install.*|more)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final int BAND_BEFORE = 3;
     private static final int BAND_AFTER = 20;
 
