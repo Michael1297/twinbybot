@@ -36,9 +36,10 @@ public class ObserveService {
     private final ScreenDumper dumper;
     private final AdAdvisor ads;
     private final AdDetector adDetector;
+    private final PopupAdvisor popups;
 
     public ObserveService(ScreenClassifier classifier, PolicyEngine policy, FeedAdvisor feed, ChatAdvisor chat,
-            Notifier notifier, ScreenDumper dumper, AdAdvisor ads, AdDetector adDetector) {
+            Notifier notifier, ScreenDumper dumper, AdAdvisor ads, AdDetector adDetector, PopupAdvisor popups) {
         this.classifier = classifier;
         this.policy = policy;
         this.feed = feed;
@@ -47,6 +48,7 @@ public class ObserveService {
         this.dumper = dumper;
         this.ads = ads;
         this.adDetector = adDetector;
+        this.popups = popups;
     }
 
     /** Closing ads is part of auto mode: the phone must have both switches on. */
@@ -62,6 +64,15 @@ public class ObserveService {
         if (type == ScreenType.UNKNOWN && closesAds(request) && ads.findCloseButton(screen).isPresent()
                 && adDetector.isAd(screen)) {
             type = ScreenType.AD;
+        }
+        // Twinby's pop-up over the feed (or over an ad) blocks it until closed; limit and block screens still win,
+        // and a chat is left alone in case someone writes the same words.
+        Optional<PopupAdvisor.Popup> popup = Optional.empty();
+        if (type != ScreenType.OTHER_APP && type != ScreenType.CHAT && PolicyEngine.pauseFor(type).isEmpty()) {
+            popup = popups.find(screen);
+            if (popup.isPresent()) {
+                type = ScreenType.POPUP;
+            }
         }
         log.debug("device={} screen={}", request.deviceId(), type);
         dumper.dump(request, type);
@@ -89,6 +100,7 @@ public class ObserveService {
             case PAYWALL -> request.autoSwipe() && policy.canAutoSwipe()
                     ? List.of(DeviceAction.gesture(DeviceAction.Type.BACK, policy.nextActionDelayMs(), "paywall"))
                     : List.of();
+            case POPUP -> popups.advise(screen, popup.orElseThrow(), request.autoSwipe());
             case AD -> closesAds(request)
                     ? ads.advise(screen, ScreenClassifier.isAdActivity(request.activity()))
                     : List.of();

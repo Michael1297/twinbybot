@@ -55,8 +55,13 @@ final class ActionExecutor {
             Log.i(TAG, "Ignoring " + action.type + ": auto-swipe is off on this phone");
             return;
         }
-        if (action.type == DeviceAction.Type.TAP && (!settings.closeAds() || action.x < 0 || action.y < 0)) {
-            // Taps are only used to close ads, which has its own switch.
+        if (action.type == DeviceAction.Type.TAP && (action.x < 0 || action.y < 0)) {
+            Log.i(TAG, "Ignoring TAP without coordinates");
+            return;
+        }
+        boolean adTap = action.ref != null && action.ref.startsWith("ad-");
+        if (action.type == DeviceAction.Type.TAP && adTap && !settings.closeAds()) {
+            // Closing ads has its own switch; other taps (Twinby's pop-ups) need only auto-swipe.
             Log.i(TAG, "Ignoring TAP: closing ads is off on this phone");
             return;
         }
@@ -65,7 +70,7 @@ final class ActionExecutor {
                 case SWIPE_RIGHT -> swiper.swipe(true);
                 case SWIPE_LEFT -> swiper.swipe(false);
                 case BACK -> swiper.back();
-                case TAP -> swiper.tap(action.x, action.y);
+                case TAP -> swiper.tap(action.x, action.y, adTap ? "закрытие рекламы" : "закрытие окна Twinby");
                 default -> {
                 }
             }

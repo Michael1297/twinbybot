@@ -68,11 +68,15 @@ public class AutoSwipeService extends AccessibilityService {
         dispatch(path, SWIPE_DURATION_MS, right ? "свайп вправо" : "свайп влево");
     }
 
-    /** A short tap, used to close ads by their close button. */
-    void tap(int x, int y) {
+    /**
+     * A short tap: an ad's close button or the dismiss button of Twinby's pop-up.
+     *
+     * @param what shown as the last gesture on the settings screen
+     */
+    void tap(int x, int y, String what) {
         Path path = new Path();
         path.moveTo(x, y);
-        dispatch(path, TAP_DURATION_MS, "закрытие рекламы");
+        dispatch(path, TAP_DURATION_MS, what);
     }
 
     private void dispatch(Path path, long durationMs, String name) {
