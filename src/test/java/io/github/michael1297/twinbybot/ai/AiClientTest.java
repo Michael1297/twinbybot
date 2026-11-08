@@ -24,7 +24,7 @@ class AiClientTest {
             .withProperty("spring.ai.model.chat", "deepseek")
             .withProperty("spring.ai.deepseek.api-key", "sk-test")
             .withProperty("spring.ai.deepseek.chat.options.model", "deepseek-chat");
-    private final AiClient client = new AiClient(chatModel, env);
+    private final AiClient client = new AiClient(chatModel, env, java.time.Clock.systemUTC());
 
     @Test
     void mapsJsonAnswerOntoRecordEvenInMarkdownFence() {

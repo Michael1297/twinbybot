@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import io.github.michael1297.twinbybot.ai.AdDetector;
+import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.ObserveRequest;
 import io.github.michael1297.twinbybot.device.ObserveResponse;
@@ -37,9 +38,11 @@ public class ObserveService {
     private final AdAdvisor ads;
     private final AdDetector adDetector;
     private final PopupAdvisor popups;
+    private final AiClient ai;
 
     public ObserveService(ScreenClassifier classifier, PolicyEngine policy, FeedAdvisor feed, ChatAdvisor chat,
-            Notifier notifier, ScreenDumper dumper, AdAdvisor ads, AdDetector adDetector, PopupAdvisor popups) {
+            Notifier notifier, ScreenDumper dumper, AdAdvisor ads, AdDetector adDetector, PopupAdvisor popups,
+            AiClient ai) {
         this.classifier = classifier;
         this.policy = policy;
         this.feed = feed;
@@ -49,6 +52,7 @@ public class ObserveService {
         this.ads = ads;
         this.adDetector = adDetector;
         this.popups = popups;
+        this.ai = ai;
     }
 
     /** Closing ads is part of auto mode: the phone must have both switches on. */
@@ -114,6 +118,12 @@ public class ObserveService {
      * says when the phone wants to swipe but cannot because today's cap is used up.
      */
     String status(ObserveRequest request) {
+        String status = botStatus(request);
+        // Without the model profiles are not scored, so the phone should say why nothing happens.
+        return ai.pause().map(p -> status + "\n" + p).orElse(status);
+    }
+
+    private String botStatus(ObserveRequest request) {
         Optional<PolicyEngine.Pause> pause = policy.currentPause();
         if (pause.isPresent()) {
             PolicyEngine.Pause p = pause.get();
