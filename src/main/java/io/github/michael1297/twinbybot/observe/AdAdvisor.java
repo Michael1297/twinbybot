@@ -107,6 +107,9 @@ public class AdAdvisor {
     private static final Pattern SWIPE_HINT = Pattern.compile(
             "^(свайп\\p{L}*|смахн\\p{L}*|swipe)\\s+(вправо|влево|right|left)$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Buttons of Twinby's top bar on the feed; the bar's bottom is where the feed card starts. */
+    private static final Pattern TOP_BAR = Pattern.compile("^(фильтры|filters)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final int BAND_BEFORE = 3;
     private static final int BAND_AFTER = 20;
 
@@ -193,6 +196,10 @@ public class AdAdvisor {
         if (adActivity) {
             return fullScreen(screen);
         }
+        return withoutTwinbyBars(screen, feedAdArea(screen));
+    }
+
+    private Area feedAdArea(Screen screen) {
         Optional<AdCard> card = AdCard.find(screen, profiles.headerNode(screen));
         if (card.isEmpty()) {
             return fullScreen(screen);
@@ -203,6 +210,34 @@ public class AdAdvisor {
             return new Area(b.left(), b.top(), b.right(), b.bottom(), root, screen.subtreeEnd(root));
         }
         return labelBand(screen, card.get().labelNode());
+    }
+
+    /**
+     * A card-sized ad in the feed often has no container of its own in the tree, and the one found is the whole page:
+     * Twinby's top bar ("Фильтры" on the left, the notification bell on the right) and its bottom tabs included. The
+     * bell then sits exactly in the area's top-right corner. Cut the area to below the top bar and above the tabs.
+     */
+    static Area withoutTwinbyBars(Screen screen, Area area) {
+        int top = area.top();
+        int bottom = area.bottom();
+        for (UiNode node : screen.nodes()) {
+            UiNode.Bounds b = node.bounds();
+            if (!isUsable(b)) {
+                continue;
+            }
+            String label = node.label().strip().toLowerCase(Locale.ROOT);
+            if (TOP_BAR.matcher(label).matches() && b.bottom() <= screen.height() * 0.2) {
+                top = Math.max(top, b.bottom());
+            }
+            if ((label.contains("navigationbar-") || label.matches("(?s).*вкладка \\d+ из \\d+.*"))
+                    && b.top() >= screen.height() * 0.7) {
+                bottom = Math.min(bottom, b.top());
+            }
+        }
+        if (bottom - top < screen.height() * 0.1 || (top == area.top() && bottom == area.bottom())) {
+            return area;
+        }
+        return new Area(area.left(), top, area.right(), bottom, area.fromNode(), area.toNode());
     }
 
     /**
