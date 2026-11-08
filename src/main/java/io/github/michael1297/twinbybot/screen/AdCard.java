@@ -1,35 +1,77 @@
 package io.github.michael1297.twinbybot.screen;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 import io.github.michael1297.twinbybot.device.UiNode;
 
 /**
- * An ad on screen found by its sponsored label ("Реклама"): the label's node and the closest large container
- * around it, which is the ad card itself in the feed.
+ * An ad on screen found by its sponsored label ("Реклама"): the label's node and the container that holds the ad.
  *
  * @param labelNode index of the node with the label
- * @param root      index of the card's container; equals {@code labelNode} when no large container was found
- * @param bounds    the card's bounds; null when the label is not inside a large container (a banner, or a client
- *                  that sends only text nodes)
+ * @param root      index of the ad's container; equals {@code labelNode} when none was found
+ * @param bounds    the container's bounds; null when there is none (the label's parent already holds the profile, or
+ *                  a client that sends only text nodes)
  */
 public record AdCard(int labelNode, int root, UiNode.Bounds bounds) {
 
+    /** Without a profile on screen: the closest card-sized container around the label. */
     public static Optional<AdCard> find(Screen screen) {
+        return find(screen, OptionalInt.empty());
+    }
+
+    /**
+     * @param profileHeader node with the profile's "Name, age", if a profile is on screen. Twinby can put an ad inside
+     *                      the profile card's subtree; then the ad's container is the highest one around the label
+     *                      that holds neither the profile's header nor the tab bar.
+     */
+    public static Optional<AdCard> find(Screen screen, OptionalInt profileHeader) {
         List<UiNode> nodes = screen.nodes();
         for (int i = 0; i < nodes.size(); i++) {
             if (Screen.linesOf(nodes.get(i)).stream().noneMatch(ScreenClassifier::isAdLabel)) {
                 continue;
             }
-            for (int p = screen.parentOf(i); p >= 0; p = screen.parentOf(p)) {
-                if (isLarge(screen, nodes.get(p).bounds())) {
-                    return Optional.of(new AdCard(i, p, nodes.get(p).bounds()));
-                }
-            }
-            return Optional.of(new AdCard(i, i, null));
+            int root = profileHeader.isPresent()
+                    ? ownSubtree(screen, i, profileHeader.getAsInt())
+                    : closestLarge(screen, i);
+            UiNode.Bounds bounds = root == i ? null : nodes.get(root).bounds();
+            return Optional.of(new AdCard(i, root, bounds));
         }
         return Optional.empty();
+    }
+
+    private static int closestLarge(Screen screen, int label) {
+        for (int p = screen.parentOf(label); p >= 0; p = screen.parentOf(p)) {
+            if (isLarge(screen, screen.nodes().get(p).bounds())) {
+                return p;
+            }
+        }
+        return label;
+    }
+
+    private static int ownSubtree(Screen screen, int label, int header) {
+        int root = label;
+        for (int p = screen.parentOf(label); p >= 0; p = screen.parentOf(p)) {
+            int end = screen.subtreeEnd(p);
+            if ((header >= p && header < end) || holdsTabBar(screen, p, end)) {
+                break;
+            }
+            root = p;
+        }
+        return root;
+    }
+
+    /** Twinby's bottom tabs: "Вкладка 1 из 5" / navigationBar-Feed. */
+    private static boolean holdsTabBar(Screen screen, int from, int to) {
+        for (int i = from; i < to; i++) {
+            String label = screen.nodes().get(i).label().toLowerCase(Locale.ROOT);
+            if (label.contains("navigationbar-") || label.matches("(?s).*вкладка \\d+ из \\d+.*")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** A container the size of a feed card: at least half the screen wide and a quarter high. */
@@ -38,7 +80,8 @@ public record AdCard(int labelNode, int root, UiNode.Bounds bounds) {
                 && b.bottom() - b.top() >= screen.height() * 0.25;
     }
 
-    public boolean isCard() {
-        return bounds != null;
+    /** Card-sized, so it covers the feed rather than being a banner. */
+    public boolean isCard(Screen screen) {
+        return isLarge(screen, bounds);
     }
 }

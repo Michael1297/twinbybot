@@ -131,9 +131,3 @@ twinby:
   debug:
     # Save every observation to $TWINBY_HOME/dumps (last 100) to tune recognition; holds other people's data
     dump-screens: ${TWINBY_DUMP_SCREENS:false}
-  policy:
-    # Auto-swipe is switched on and off only in the Android app ("Allow auto-swipe" + the auto-swipe service);
-    # the server swipes for a phone that asks for it, within these limits, and gives hints otherwise.
-    max-auto-likes-per-day: 30
-    min-action-delay: 4s
-    max-action-delay: 11s

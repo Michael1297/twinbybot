@@ -5,7 +5,7 @@ import java.util.UUID;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-/** Connection settings and the auto-swipe switch, stored in SharedPreferences. */
+/** Connection settings, the auto-swipe switch and its limits, stored in SharedPreferences. */
 public final class BotSettings {
 
     private static final String KEY_SERVER_URL = "server_url";
@@ -14,6 +14,17 @@ public final class BotSettings {
     private static final String KEY_CLOSE_ADS = "close_ads";
     private static final String KEY_KEEP_SCREEN_ON = "keep_screen_on";
     private static final String KEY_DEVICE_ID = "device_id";
+    private static final String KEY_MAX_LIKES = "max_likes_per_day";
+    private static final String KEY_MIN_DELAY = "min_delay_s";
+    private static final String KEY_MAX_DELAY = "max_delay_s";
+
+    static final int DEFAULT_MAX_LIKES = 30;
+    static final int DEFAULT_MIN_DELAY_S = 4;
+    static final int DEFAULT_MAX_DELAY_S = 11;
+    static final int MAX_LIKES_LIMIT = 500;
+    /** Shortest pause the app accepts between gestures, so a typo cannot make the bot swipe non-stop. */
+    static final int MIN_DELAY_FLOOR_S = 1;
+    static final int MAX_DELAY_CEILING_S = 120;
 
     private final SharedPreferences prefs;
 
@@ -70,6 +81,36 @@ public final class BotSettings {
 
     public void setKeepScreenOn(boolean value) {
         prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply();
+    }
+
+    /** Likes by auto-swipe per day; after that the server gives hints instead. */
+    public int maxLikesPerDay() {
+        return prefs.getInt(KEY_MAX_LIKES, DEFAULT_MAX_LIKES);
+    }
+
+    /** Shortest pause before a gesture, seconds. */
+    public int minDelaySeconds() {
+        return prefs.getInt(KEY_MIN_DELAY, DEFAULT_MIN_DELAY_S);
+    }
+
+    /** Longest pause before a gesture, seconds; each pause is random between the two. */
+    public int maxDelaySeconds() {
+        return prefs.getInt(KEY_MAX_DELAY, DEFAULT_MAX_DELAY_S);
+    }
+
+    /**
+     * Saves the limits, kept within sane bounds: 0..{@value #MAX_LIKES_LIMIT} likes, pauses
+     * {@value #MIN_DELAY_FLOOR_S}..{@value #MAX_DELAY_CEILING_S} s, the longest not shorter than the shortest.
+     */
+    public void setLimits(int maxLikes, int minDelaySeconds, int maxDelaySeconds) {
+        int likes = clamp(maxLikes, 0, MAX_LIKES_LIMIT);
+        int min = clamp(minDelaySeconds, MIN_DELAY_FLOOR_S, MAX_DELAY_CEILING_S);
+        int max = clamp(maxDelaySeconds, min, MAX_DELAY_CEILING_S);
+        prefs.edit().putInt(KEY_MAX_LIKES, likes).putInt(KEY_MIN_DELAY, min).putInt(KEY_MAX_DELAY, max).apply();
+    }
+
+    private static int clamp(int value, int min, int max) {
+        return Math.max(min, Math.min(max, value));
     }
 
     public String deviceId() {

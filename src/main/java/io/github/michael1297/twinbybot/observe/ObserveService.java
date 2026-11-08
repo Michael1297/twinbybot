@@ -55,6 +55,7 @@ public class ObserveService {
     }
 
     public ObserveResponse observe(ObserveRequest request) {
+        policy.updateLimits(request.limits());
         Screen screen = new Screen(request);
         ScreenType type = classifier.classify(screen);
         // Rules could not place the screen, but it has a close button where ads keep theirs: ask the model.

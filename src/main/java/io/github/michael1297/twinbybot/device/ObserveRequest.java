@@ -13,6 +13,8 @@ import jakarta.validation.constraints.NotNull;
  *                         server answers with hints, so a card is never marked swiped for nothing
  * @param closeAds         the phone also wants ads closed automatically (only acted on together with autoSwipe)
  * @param activity         class name of the foreground window, e.g. an ad SDK's {@code ...AdActivity}; may be null
+ * @param limits           auto-swipe limits from the app's settings; null from older clients (the last ones sent,
+ *                         or the defaults, stay in force)
  */
 public record ObserveRequest(
         @NotBlank String deviceId,
@@ -24,5 +26,6 @@ public record ObserveRequest(
         String screenshotMime,
         boolean autoSwipe,
         boolean closeAds,
-        String activity) {
+        String activity,
+        SwipeLimits limits) {
 }

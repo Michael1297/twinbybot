@@ -116,6 +116,18 @@ public class MainActivity extends Activity {
                 + "Нужно ещё включить «TwinbyBot: автосвайп» в специальных возможностях. "
                 + "Выключенный переключатель — подсказки вместо свайпов."));
 
+        column.addView(label("Лайков автосвайпом в день (дальше — подсказки)"));
+        EditText maxLikes = numberField(settings.maxLikesPerDay());
+        column.addView(maxLikes);
+        column.addView(label("Пауза перед свайпом, секунд: от и до (каждый раз случайная в этих пределах)"));
+        EditText minDelay = numberField(settings.minDelaySeconds());
+        EditText maxDelay = numberField(settings.maxDelaySeconds());
+        LinearLayout delays = new LinearLayout(this);
+        delays.addView(minDelay, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        delays.addView(maxDelay, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        column.addView(delays);
+        column.addView(button("Сохранить лимиты", () -> saveLimits(maxLikes, minDelay, maxDelay)));
+
         Switch closeAds = new Switch(this);
         closeAds.setText("Закрывать рекламу");
         closeAds.setChecked(settings.closeAds());
@@ -159,6 +171,35 @@ public class MainActivity extends Activity {
                     insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
         }
         return insets;
+    }
+
+    private EditText numberField(int value) {
+        EditText field = new EditText(this);
+        field.setInputType(InputType.TYPE_CLASS_NUMBER);
+        field.setText(String.valueOf(value));
+        return field;
+    }
+
+    /** Saved within the bounds {@link BotSettings#setLimits} keeps; the fields show what was actually saved. */
+    private void saveLimits(EditText maxLikes, EditText minDelay, EditText maxDelay) {
+        int likes;
+        int min;
+        int max;
+        try {
+            likes = Integer.parseInt(maxLikes.getText().toString().trim());
+            min = Integer.parseInt(minDelay.getText().toString().trim());
+            max = Integer.parseInt(maxDelay.getText().toString().trim());
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "Введите целые числа", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        settings.setLimits(likes, min, max);
+        maxLikes.setText(String.valueOf(settings.maxLikesPerDay()));
+        minDelay.setText(String.valueOf(settings.minDelaySeconds()));
+        maxDelay.setText(String.valueOf(settings.maxDelaySeconds()));
+        Toast.makeText(this, "Лимиты сохранены: " + settings.maxLikesPerDay() + " в день, пауза "
+                + settings.minDelaySeconds() + "–" + settings.maxDelaySeconds() + " с. Сервер получит их "
+                + "со следующим экраном", Toast.LENGTH_LONG).show();
     }
 
     private void onAutoSwipeChanged(CompoundButton view, boolean checked) {

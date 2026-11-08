@@ -23,6 +23,6 @@ class DeviceTokenInterceptorTest {
     }
 
     private static BotProperties withToken(String token) {
-        return new BotProperties(token, null, null, null, null);
+        return new BotProperties(token, null, null, null);
     }
 }

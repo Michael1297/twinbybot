@@ -1,5 +1,6 @@
 package io.github.michael1297.twinbybot.screen;
 
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -35,8 +36,25 @@ public class ScreenClassifier {
 
     /** Ad cards carry a sponsored label on its own line ("Реклама", "Реклама. 18+", "Ad"). */
     private static final Pattern AD_LABEL = Pattern.compile(
-            "^(реклама|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
+            "^(реклам|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    /** Russian law marks every ad with an erid token and the advertiser's details (ИНН / ОГРН). */
+    private static final Pattern ERID = Pattern.compile("^erid(\\s*[:：]\\s*|\\s+)\\S+.*$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern ADVERTISER_ID = Pattern.compile("^(инн|огрн|огрнип)\\s*:?\\s*\\d{10,15}.*$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+
+    /**
+     * Marking no profile carries: an "erid: …" line, or the sponsored label together with the advertiser's ИНН/ОГРН.
+     * Twinby puts such ads into the profile's own subtree, after its text, so the card rules do not see them.
+     */
+    static boolean hasLegalAdMarking(Screen screen) {
+        List<String> lines = screen.lines();
+        if (lines.stream().anyMatch(line -> ERID.matcher(line).matches())) {
+            return true;
+        }
+        return hasAdLabel(screen) && lines.stream().anyMatch(line -> ADVERTISER_ID.matcher(line).matches());
+    }
 
     public static boolean isAdLabel(String line) {
         return AD_LABEL.matcher(line).matches();
@@ -54,7 +72,7 @@ public class ScreenClassifier {
      */
     private boolean adCardOnTop(Screen screen) {
         Optional<AdCard> ad = AdCard.find(screen);
-        if (ad.isEmpty() || !ad.get().isCard()) {
+        if (ad.isEmpty() || !ad.get().isCard(screen)) {
             return false;
         }
         OptionalInt header = profileExtractor.headerNode(screen);
@@ -113,7 +131,7 @@ public class ScreenClassifier {
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;
         }
-        if (adCardOnTop(screen)) {
+        if (adCardOnTop(screen) || hasLegalAdMarking(screen)) {
             return ScreenType.AD;
         }
         if (profileExtractor.extract(screen).isPresent()) {

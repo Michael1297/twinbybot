@@ -23,14 +23,12 @@ import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.ai.ProfileScorer;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.ObserveResponse;
+import io.github.michael1297.twinbybot.device.SwipeLimits;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 
 @SpringBootTest(properties = {
         "twinby.device-token=test-token-0123456789abcdef",
-        "TWINBY_HOME=target/test-home",
-        "twinby.policy.max-auto-likes-per-day=1",
-        "twinby.policy.min-action-delay=10ms",
-        "twinby.policy.max-action-delay=20ms"})
+        "TWINBY_HOME=target/test-home"})
 class AutoLikeFlowTest {
 
     @DynamicPropertySource
@@ -48,16 +46,21 @@ class AutoLikeFlowTest {
     @MockitoBean
     AiClient ai;
 
+    /** Set in the phone's app: one like a day, short pauses. */
+    static final SwipeLimits LIMITS = new SwipeLimits(1, 10, 20);
+
     @Test
     void swipesOncePerCardAndStopsAtDailyCap() throws Exception {
         when(ai.complete(anyString(), anyString(), any(), eq(ProfileScorer.Answer.class))).thenReturn(
                 new ProfileScorer.Answer("LIKE", 90, List.of("ok"), List.of(), null));
 
         ObserveResponse phoneCannotSwipe = observeService.observe(Screens.feedCard("Анна", 27, "Горы").request());
-        ObserveResponse first = observeService.observe(Screens.feedCard("Анна", 27, "Горы").autoSwipe().request());
+        ObserveResponse first = observeService.observe(
+                Screens.feedCard("Анна", 27, "Горы").autoSwipe().limits(LIMITS).request());
         ObserveResponse sameCardAgain = observeService.observe(
-                Screens.feedCard("Анна", 27, "Горы").autoSwipe().request());
-        ObserveResponse nextCard = observeService.observe(Screens.feedCard("Оля", 29, "Книги").autoSwipe().request());
+                Screens.feedCard("Анна", 27, "Горы").autoSwipe().limits(LIMITS).request());
+        ObserveResponse nextCard = observeService.observe(
+                Screens.feedCard("Оля", 29, "Книги").autoSwipe().limits(LIMITS).request());
 
         // The phone's switch decides: without autoSwipe the server answers with a hint.
         assertThat(phoneCannotSwipe.actions()).singleElement()

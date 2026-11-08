@@ -31,6 +31,10 @@ public final class BotApi {
             ScreenshotService.Shot shot) throws IOException {
         try {
             JSONObject json = snapshot.toJson(settings.deviceId(), autoSwipe, closeAds, activity);
+            json.put("limits", new JSONObject()
+                    .put("maxAutoLikesPerDay", settings.maxLikesPerDay())
+                    .put("minActionDelayMs", settings.minDelaySeconds() * 1000L)
+                    .put("maxActionDelayMs", settings.maxDelaySeconds() * 1000L));
             if (shot != null) {
                 json.put("screenshotBase64", shot.base64).put("screenshotMime", shot.mime);
             }

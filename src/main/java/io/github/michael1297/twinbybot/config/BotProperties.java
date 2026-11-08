@@ -1,6 +1,5 @@
 package io.github.michael1297.twinbybot.config;
 
-import java.time.Duration;
 import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -11,8 +10,7 @@ public record BotProperties(
         String deviceToken,
         Ai ai,
         Scoring scoring,
-        Conversation conversation,
-        Policy policy) {
+        Conversation conversation) {
 
     /**
      * Provider, keys and models live under {@code spring.ai.*} (Spring AI); these are TwinbyBot's own switches.
@@ -68,12 +66,5 @@ public record BotProperties(
     public record Conversation(
             @DefaultValue("") String persona,
             @DefaultValue("20") int historyLimit) {
-    }
-
-    /** Auto-swipe itself is switched on and off in the Android app; the server only limits it. */
-    public record Policy(
-            @DefaultValue("30") int maxAutoLikesPerDay,
-            @DefaultValue("4s") Duration minActionDelay,
-            @DefaultValue("11s") Duration maxActionDelay) {
     }
 }

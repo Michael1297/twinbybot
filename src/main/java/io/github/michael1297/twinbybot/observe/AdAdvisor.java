@@ -20,6 +20,7 @@ import io.github.michael1297.twinbybot.ai.AdCloseFinder;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
+import io.github.michael1297.twinbybot.profile.ProfileExtractor;
 import io.github.michael1297.twinbybot.screen.AdCard;
 import io.github.michael1297.twinbybot.screen.Screen;
 
@@ -87,15 +88,17 @@ public class AdAdvisor {
     private final PolicyEngine policy;
     private final Clock clock;
     private final AdCloseFinder aiFinder;
+    private final ProfileExtractor profiles;
     private final boolean swipeFallback;
     /** Ads already written to the log as "no close button", so a lingering ad is logged once. */
     private final Set<Integer> reported = new LinkedHashSet<>();
 
-    public AdAdvisor(PolicyEngine policy, Clock clock, AdCloseFinder aiFinder,
+    public AdAdvisor(PolicyEngine policy, Clock clock, AdCloseFinder aiFinder, ProfileExtractor profiles,
             @Value("${twinby.ads.swipe-fallback:false}") boolean swipeFallback) {
         this.policy = policy;
         this.clock = clock;
         this.aiFinder = aiFinder;
+        this.profiles = profiles;
         this.swipeFallback = swipeFallback;
     }
 
@@ -132,11 +135,14 @@ public class AdAdvisor {
         return findCloseButton(screen, fullScreen(screen), RANK_BUTTON);
     }
 
-    /** The ad card's bounds for an ad in the feed, otherwise the whole screen. */
-    static Area adArea(Screen screen, boolean adActivity) {
+    /**
+     * The ad's own container for an ad in the feed (also when Twinby puts it inside the profile card), otherwise the
+     * whole screen.
+     */
+    Area adArea(Screen screen, boolean adActivity) {
         if (!adActivity) {
-            Optional<AdCard> card = AdCard.find(screen);
-            if (card.isPresent() && card.get().isCard()) {
+            Optional<AdCard> card = AdCard.find(screen, profiles.headerNode(screen));
+            if (card.isPresent() && card.get().bounds() != null) {
                 UiNode.Bounds b = card.get().bounds();
                 return new Area(b.left(), b.top(), b.right(), b.bottom());
             }
@@ -212,7 +218,10 @@ public class AdAdvisor {
         return Optional.of(new CloseButton(b.centerX(), b.centerY(), "ai"));
     }
 
-    /** Smaller nodes inside the ad, closest to its top-right corner first. */
+    /**
+     * Smaller nodes inside the ad, closest to its top-right corner first. When the ad's container is unknown (the
+     * whole screen), closest to the sponsored label first: the cross sits next to it.
+     */
     private static List<Integer> candidates(Screen screen, Area area) {
         List<Integer> result = new ArrayList<>();
         List<UiNode> nodes = screen.nodes();
@@ -223,7 +232,15 @@ public class AdAdvisor {
                 result.add(i);
             }
         }
-        result.sort(Comparator.comparingInt(i -> area.cornerDistance(nodes.get(i).bounds())));
+        Optional<AdCard> ad = area.equals(fullScreen(screen)) ? AdCard.find(screen) : Optional.empty();
+        UiNode.Bounds label = ad.map(a -> nodes.get(a.labelNode()).bounds()).filter(AdAdvisor::isUsable)
+                .orElse(null);
+        if (label != null) {
+            result.sort(Comparator.comparingInt(i -> Math.abs(nodes.get(i).bounds().centerX() - label.centerX())
+                    + Math.abs(nodes.get(i).bounds().centerY() - label.centerY())));
+        } else {
+            result.sort(Comparator.comparingInt(i -> area.cornerDistance(nodes.get(i).bounds())));
+        }
         return result.size() > MAX_AI_CANDIDATES ? new ArrayList<>(result.subList(0, MAX_AI_CANDIDATES)) : result;
     }
 

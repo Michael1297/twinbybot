@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import io.github.michael1297.twinbybot.device.ObserveRequest;
+import io.github.michael1297.twinbybot.device.SwipeLimits;
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.screen.Screen;
 
@@ -16,6 +17,7 @@ public final class Screens {
     private final List<UiNode> nodes = new ArrayList<>();
     private String packageName = "com.twinby";
     private boolean autoSwipe;
+    private SwipeLimits limits;
 
     public static Screens twinby() {
         return new Screens();
@@ -29,6 +31,12 @@ public final class Screens {
     /** The phone reports that it can swipe. */
     public Screens autoSwipe() {
         this.autoSwipe = true;
+        return this;
+    }
+
+    /** Auto-swipe limits as set in the phone's app. */
+    public Screens limits(SwipeLimits limits) {
+        this.limits = limits;
         return this;
     }
 
@@ -57,7 +65,7 @@ public final class Screens {
 
     public ObserveRequest request() {
         return new ObserveRequest("test-phone", packageName, WIDTH, HEIGHT, List.copyOf(nodes), null, null,
-                autoSwipe, false, null);
+                autoSwipe, false, null, limits);
     }
 
     public Screen screen() {

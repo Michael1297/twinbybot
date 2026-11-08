@@ -8,9 +8,11 @@ import java.time.ZoneId;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
 
-import io.github.michael1297.twinbybot.config.BotProperties;
+import io.github.michael1297.twinbybot.device.SwipeLimits;
 import io.github.michael1297.twinbybot.profile.DecisionRepository;
 import io.github.michael1297.twinbybot.profile.Verdict;
 import io.github.michael1297.twinbybot.screen.ScreenType;
@@ -22,6 +24,8 @@ import io.github.michael1297.twinbybot.screen.ScreenType;
 @Component
 public class PolicyEngine {
 
+    private static final Logger log = LoggerFactory.getLogger(PolicyEngine.class);
+
     /** Pause length meaning "until a person calls resume". */
     public static final Duration UNTIL_RESUMED = Duration.ofSeconds(-1);
 
@@ -29,13 +33,15 @@ public class PolicyEngine {
     static final String PAUSE_REASON = "pause_reason";
     private static final Instant FOREVER = Instant.parse("9999-12-31T00:00:00Z");
 
-    private final BotProperties.Policy props;
+    static final String LIMITS = "swipe_limits";
+
     private final AppStateStore state;
     private final DecisionRepository decisions;
     private final Clock clock;
+    /** The phone's latest limits; kept in app_state so the status and stats pages know them after a restart. */
+    private volatile SwipeLimits limits;
 
-    public PolicyEngine(BotProperties properties, AppStateStore state, DecisionRepository decisions, Clock clock) {
-        this.props = properties.policy();
+    public PolicyEngine(AppStateStore state, DecisionRepository decisions, Clock clock) {
         this.state = state;
         this.decisions = decisions;
         this.clock = clock;
@@ -77,8 +83,40 @@ public class PolicyEngine {
     public record Pause(String reason, Instant until) {
     }
 
+    /** Limits as set in the Android app; {@link SwipeLimits#DEFAULT} until a phone has sent them. */
+    public SwipeLimits limits() {
+        SwipeLimits current = limits;
+        if (current == null) {
+            current = state.get(LIMITS).map(PolicyEngine::decodeOrDefault).orElse(SwipeLimits.DEFAULT);
+            limits = current;
+        }
+        return current;
+    }
+
+    /** The phone sent its limits with an observation: use them from now on. Null (older clients) keeps the last. */
+    public void updateLimits(SwipeLimits phone) {
+        if (phone == null) {
+            return;
+        }
+        SwipeLimits next = phone.normalized();
+        if (!next.equals(limits())) {
+            state.put(LIMITS, next.encode());
+            limits = next;
+            log.info("Auto-swipe limits from the phone: {} likes a day, pauses {}-{} ms", next.maxAutoLikesPerDay(),
+                    next.minActionDelayMs(), next.maxActionDelayMs());
+        }
+    }
+
+    private static SwipeLimits decodeOrDefault(String value) {
+        try {
+            return SwipeLimits.decode(value);
+        } catch (RuntimeException e) {
+            return SwipeLimits.DEFAULT;
+        }
+    }
+
     public int maxAutoLikesPerDay() {
-        return props.maxAutoLikesPerDay();
+        return limits().maxAutoLikesPerDay();
     }
 
     /**
@@ -86,7 +124,7 @@ public class PolicyEngine {
      * (the auto-swipe switch in the app, sent as {@code autoSwipe}); the server only enforces pauses and the cap.
      */
     public boolean canAutoSwipe() {
-        return currentPause().isEmpty() && autoLikesToday() < props.maxAutoLikesPerDay();
+        return currentPause().isEmpty() && autoLikesToday() < maxAutoLikesPerDay();
     }
 
     public long autoLikesToday() {
@@ -97,8 +135,9 @@ public class PolicyEngine {
 
     /** Human-like pause before a gesture. */
     public long nextActionDelayMs() {
-        long min = props.minActionDelay().toMillis();
-        long max = Math.max(min + 1, props.maxActionDelay().toMillis());
+        SwipeLimits current = limits();
+        long min = current.minActionDelayMs();
+        long max = Math.max(min + 1, current.maxActionDelayMs());
         return ThreadLocalRandom.current().nextLong(min, max);
     }
 }
