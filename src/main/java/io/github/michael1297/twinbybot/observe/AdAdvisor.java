@@ -3,9 +3,11 @@ package io.github.michael1297.twinbybot.observe;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
@@ -112,6 +114,27 @@ public class AdAdvisor {
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
     private static final int BAND_BEFORE = 3;
     private static final int BAND_AFTER = 20;
+    /**
+     * The button of an ad's menu ("⋮", "Ещё", "More options") where other ads have their cross: such ads go away
+     * with a swipe, and tapping it only opens the menu.
+     */
+    private static final Pattern MENU_LABEL = Pattern.compile(
+            "^(⋮|︙|⋯|…|\\.{3}|•••|ещё|еще|меню|опции|параметры|дополнительно|ещё действия|другие действия|"
+                    + "more|more options|options|menu|ad options)$",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Items of an ad's open menu. Two of them on screen mean the menu is open, not just a "report" button. */
+    private static final List<Pattern> MENU_ITEMS = List.of(
+            Pattern.compile("^(пожаловаться|report).*$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
+            Pattern.compile("^(скрыть|hide).*$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
+            Pattern.compile("^(почему (я вижу|мне показ)|why (am i seeing|this ad)).*$",
+                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
+            Pattern.compile("^((мне )?не интересно|not interested).*$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
+            Pattern.compile("^(о рекламодателе|об объявлении|about this ad).*$",
+                    Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
+    /** How many retry windows (15 s each) a tap that did not close an ad is remembered. */
+    private static final long TAP_MEMORY_WINDOWS = 4;
+    /** After Back closed an ad's menu, the ad seen within this long is swiped. */
+    private static final long MENU_FOLLOW_UP_MS = 30_000;
 
     private final PolicyEngine policy;
     private final Clock clock;
@@ -120,6 +143,15 @@ public class AdAdvisor {
     private final boolean swipeFallback;
     /** Ads already written to the log as "no close button", so a lingering ad is logged once. */
     private final Set<Integer> reported = new LinkedHashSet<>();
+    /** Feed ads whose corner button was tapped, by their text, with the retry window of the tap. */
+    private final Map<Integer, Long> tapped = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Integer, Long> eldest) {
+            return size() > 100;
+        }
+    };
+    /** When Back last closed an ad's menu that a tap had opened; 0 for never. */
+    private volatile long menuClosedAt = 0;
 
     public AdAdvisor(PolicyEngine policy, Clock clock, AdCloseFinder aiFinder, ProfileExtractor profiles,
             @Value("${twinby.ads.swipe-fallback:false}") boolean swipeFallback) {
@@ -133,6 +165,12 @@ public class AdAdvisor {
     public List<DeviceAction> advise(Screen screen, boolean adActivity) {
         long attempt = clock.millis() / RETRY_MS;
         Area area = adArea(screen, adActivity);
+        if (!adActivity) {
+            Optional<List<DeviceAction>> swipe = swipeInsteadOfTap(screen, area, attempt);
+            if (swipe.isPresent()) {
+                return swipe.get();
+            }
+        }
         Optional<CloseButton> close = findCloseButton(screen, area, RANK_ICON);
         if (close.isEmpty() && !adActivity) {
             // No cross by the rules, but Twinby says how this ad is dismissed: trust that over a guess by the model.
@@ -149,6 +187,16 @@ public class AdAdvisor {
         }
         if (close.isPresent()) {
             CloseButton b = close.get();
+            if (!adActivity && !"label".equals(b.how())
+                    && IconShape.of(screen, screen.nodes().get(b.node()).bounds()) == IconShape.Shape.DOTS) {
+                return swipe(screen, attempt, "its corner icon " + describe(screen, b.node())
+                        + " is a ⋮ menu on the screenshot, not a cross");
+            }
+            if (!adActivity) {
+                synchronized (tapped) {
+                    tapped.putIfAbsent(adKey(screen, area), attempt);
+                }
+            }
             log.info("Ad: tapping the close button at {},{} (found by {}): {}; ad area {}", b.x(), b.y(), b.how(),
                     describe(screen, b.node()), area);
             return List.of(DeviceAction.tap(b.x(), b.y(), policy.nextActionDelayMs(),
@@ -167,6 +215,79 @@ public class AdAdvisor {
         return List.of(DeviceAction.notify("ad-noclose:" + signature, "Реклама: крестик не найден",
                 "Закройте её сами. Чтобы бот научился её закрывать, включите на сервере TWINBY_DUMP_SCREENS=true "
                         + "и пришлите файл из папки dumps с AD в имени."));
+    }
+
+    /**
+     * Feed ads with a "⋮" menu instead of a cross are swiped away: when the menu is labelled so, when a tap on the
+     * corner opened the menu (it is closed with Back first), or when a tap on the corner did not close the ad.
+     */
+    private Optional<List<DeviceAction>> swipeInsteadOfTap(Screen screen, Area area, long attempt) {
+        if (isMenuOpen(screen)) {
+            menuClosedAt = clock.millis();
+            log.info("Ad: its menu is open (the corner button was a ⋮ menu): pressing Back, then swiping the ad");
+            return Optional.of(List.of(DeviceAction.gesture(DeviceAction.Type.BACK, policy.nextActionDelayMs(),
+                    "ad-menu-back:" + attempt)));
+        }
+        if (menuClosedAt > 0 && clock.millis() - menuClosedAt < MENU_FOLLOW_UP_MS) {
+            return Optional.of(swipe(screen, attempt, "a tap on its corner opened its menu"));
+        }
+        Optional<UiNode> menu = menuButton(screen, area);
+        if (menu.isPresent()) {
+            return Optional.of(swipe(screen, attempt, "it has a menu button «"
+                    + menu.get().label().replace('\n', ' ') + "» instead of a cross"));
+        }
+        Long tappedAt;
+        synchronized (tapped) {
+            tappedAt = tapped.get(adKey(screen, area));
+        }
+        // A tap in an earlier window that left the ad on screen; the same ad shown again much later is tapped anew.
+        if (tappedAt != null && tappedAt < attempt && attempt - tappedAt <= TAP_MEMORY_WINDOWS) {
+            return Optional.of(swipe(screen, attempt, "a tap on its corner did not close it"));
+        }
+        return Optional.empty();
+    }
+
+    /** Swipes the ad away: in the direction of Twinby's hint, otherwise to the left. */
+    private List<DeviceAction> swipe(Screen screen, long attempt, String why) {
+        menuClosedAt = 0;
+        DeviceAction.Type direction = swipeHint(screen).orElse(DeviceAction.Type.SWIPE_LEFT);
+        log.info("Ad: swiping {} because {}", direction == DeviceAction.Type.SWIPE_RIGHT ? "right" : "left", why);
+        return List.of(DeviceAction.gesture(direction, policy.nextActionDelayMs(), "ad-swipe:" + attempt));
+    }
+
+    static boolean isMenuOpen(Screen screen) {
+        long items = MENU_ITEMS.stream()
+                .filter(item -> screen.lines().stream().anyMatch(line -> item.matcher(line).matches()))
+                .count();
+        return items >= 2;
+    }
+
+    /** A small node in the ad labelled as a menu ("⋮", "Ещё", "More options"). */
+    static Optional<UiNode> menuButton(Screen screen, Area area) {
+        List<UiNode> nodes = screen.nodes();
+        for (int i = 0; i < nodes.size(); i++) {
+            UiNode node = nodes.get(i);
+            UiNode.Bounds b = node.bounds();
+            if (area.includes(i) && isUsable(b) && area.holds(b)
+                    && b.right() - b.left() <= screen.width() * 0.25 && b.bottom() - b.top() <= screen.height() * 0.12
+                    && MENU_LABEL.matcher(node.label().strip()).matches()) {
+                return Optional.of(node);
+            }
+        }
+        return Optional.empty();
+    }
+
+    /** The ad by its own text, to know it again on the next observation. */
+    private static int adKey(Screen screen, Area area) {
+        List<String> lines = new ArrayList<>();
+        List<UiNode> nodes = screen.nodes();
+        for (int i = 0; i < nodes.size(); i++) {
+            UiNode.Bounds b = nodes.get(i).bounds();
+            if (area.includes(i) && isUsable(b) && area.holds(b)) {
+                lines.addAll(Screen.linesOf(nodes.get(i)));
+            }
+        }
+        return lines.hashCode();
     }
 
     /** The direction from a "Свайпнуть вправо / влево" line on screen, if Twinby shows one. */
