@@ -1,14 +1,16 @@
-# Правила для Claude в этом репозитории
+# Rules for Claude in this repository
 
-## Коммит в конце каждой задачи
+This file is written in English only; any addition to it must be in English as well.
 
-Когда задача, которая меняла файлы, закончена — всегда делай коммит, не спрашивая разрешения:
+## Commit at the end of every task
 
-- Сообщение по-английски, осмысленное: первая строка — что изменилось (до ~72 символов), дальше пустая строка и
-  коротко зачем и как. Заканчивай строкой `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
-- Независимые изменения — отдельными коммитами.
-- Коммить только файлы задачи: не добавляй `android/.idea/`, локальные `application.yml` с ключами, базы
-  `*.db`, дампы экранов, `hs_err_pid*.log`.
-- Работай в текущей ветке (`master`), новую ветку не создавай.
-- Не пушь — `git push` только по просьбе.
-- Если сборка не прошла — сначала почини, потом коммит; если починить не вышло, коммит не делай и скажи об этом.
+When a task that changed files is finished, always commit without asking:
+
+- The message is in English and meaningful: the first line says what changed (up to ~72 characters), then a blank
+  line and a short note on why and how. End it with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Independent changes go into separate commits.
+- Commit only the task's files: never add `android/.idea/`, local `application.yml` files with keys, `*.db`
+  databases, screen dumps or `hs_err_pid*.log`.
+- Work on the current branch (`master`); do not create a new one.
+- Do not push: `git push` only when asked.
+- If the build fails, fix it first and then commit; if it cannot be fixed, do not commit and say so.
