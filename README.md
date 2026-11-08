@@ -28,6 +28,7 @@
 | `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | для `anthropic` | — / `claude-opus-5-5` (дешевле — `claude-haiku-5-5`) |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (тот же провайдер и ключ), например более сильная | пусто — та же, что выше |
+| `AI_MAX_TOKENS` | потолок длины ответа модели (все провайдеры). Без него OpenRouter резервирует максимум модели и при небольшом балансе отвечает 402; пусто (`AI_MAX_TOKENS=`) — не отправлять | `4096` |
 | `AI_SEND_IMAGES` | оценивать анкеты и по фото: прикладывать скриншот с телефона (нужны модель со зрением и сервис «скриншоты анкет» на телефоне) | `false` |
 | `TWINBY_HOME` | каталог данных: `twinby-bot.db` и необязательный `application.yml` | `~/twinby-bot` пользователя, под которым запущен java/Tomcat |
 | `TWINBY_DB` | путь к файлу БД, если не в `TWINBY_HOME` | `$TWINBY_HOME/twinby-bot.db` |

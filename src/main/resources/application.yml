@@ -51,6 +51,7 @@ spring:
       chat:
         options:
           model: ${OPENAI_MODEL:gpt-4o-mini}
+          max-tokens: ${AI_MAX_TOKENS:4096}
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:not-set}
       chat:
@@ -58,12 +59,13 @@ spring:
           model: ${ANTHROPIC_MODEL:claude-opus-5-5}
           # Room for adaptive thinking before the JSON answer.
           # temperature/top-p/top-k are cleared in AnthropicOptionsFix: current Claude models reject them.
-          max-tokens: 4096
+          max-tokens: ${AI_MAX_TOKENS:4096}
     deepseek:
       api-key: ${DEEPSEEK_API_KEY:not-set}
       chat:
         options:
           model: ${DEEPSEEK_MODEL:deepseek-chat}
+          max-tokens: ${AI_MAX_TOKENS:4096}
 
 # Only for the jar; in Tomcat the port and HTTPS come from Tomcat's server.xml.
 server:
