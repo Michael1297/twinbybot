@@ -8,6 +8,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
+import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
 
 /**
@@ -53,10 +54,9 @@ public class ScreenClassifier {
 
     /**
      * Marking no profile carries: an erid token, or the sponsored label together with the advertiser's ИНН/ОГРН.
-     * Twinby puts such ads into the profile's own subtree, after its text, so the card rules do not see them; it
-     * marks its own Premium promos the same way, and those count as ads too.
+     * Twinby marks its own Premium promos the same way, and those count as ads too.
      */
-    static boolean hasLegalAdMarking(Screen screen) {
+    public static boolean hasLegalAdMarking(Screen screen) {
         List<String> lines = screen.lines();
         if (lines.stream().anyMatch(line -> ERID.matcher(line).find())) {
             return true;
@@ -75,6 +75,32 @@ public class ScreenClassifier {
 
     static boolean hasAdLabel(Screen screen) {
         return screen.lines().stream().anyMatch(ScreenClassifier::isAdLabel);
+    }
+
+    /** Index of the first node with the sponsored label or ad marking, or -1. */
+    public static int firstAdNode(Screen screen) {
+        List<UiNode> nodes = screen.nodes();
+        for (int i = 0; i < nodes.size(); i++) {
+            for (String line : Screen.linesOf(nodes.get(i))) {
+                if (isAdLabel(line) || isAdMarking(line)) {
+                    return i;
+                }
+            }
+        }
+        return -1;
+    }
+
+    /**
+     * A marked ad the user sees: no profile on screen (a promo, an ad card alone), or the ad comes before the
+     * profile in the tree. The feed keeps the next card rendered under the current one and the top card comes first,
+     * so an ad after the profile's header is the next card, and the profile is what is on screen.
+     */
+    private boolean markedAdOnTop(Screen screen) {
+        if (!hasLegalAdMarking(screen)) {
+            return false;
+        }
+        OptionalInt header = profileExtractor.headerNode(screen);
+        return header.isEmpty() || firstAdNode(screen) < header.getAsInt();
     }
 
     /**
@@ -142,7 +168,7 @@ public class ScreenClassifier {
             return ScreenType.CHAT;
         }
         // Before the paywall: a Premium promo with the legal ad marking is an ad, closed by its cross.
-        if (hasLegalAdMarking(screen)) {
+        if (markedAdOnTop(screen)) {
             return ScreenType.AD;
         }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {

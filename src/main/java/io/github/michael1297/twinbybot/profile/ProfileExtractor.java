@@ -16,7 +16,9 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 import io.github.michael1297.twinbybot.device.UiNode;
+import io.github.michael1297.twinbybot.screen.AdCard;
 import io.github.michael1297.twinbybot.screen.Screen;
+import io.github.michael1297.twinbybot.screen.ScreenClassifier;
 
 /**
  * Pulls name, age and bio out of the feed card's Semantics text.
@@ -129,11 +131,30 @@ public class ProfileExtractor {
             from = card;
             to = screen.subtreeEnd(card);
         }
+        // The next card may be an ad: its text is not the profile's, and it changes as ads rotate.
+        to = Math.min(to, adStart(screen, header.node()));
         List<String> lines = new ArrayList<>();
         for (int i = from; i < to; i++) {
             lines.addAll(Screen.linesOf(screen.nodes().get(i)));
         }
         return lines;
+    }
+
+    /**
+     * Where an ad after the header begins: its own container (which may start with the advertiser's name), or the
+     * node with its label or marking. Only when the screen carries the legal ad marking, so a profile whose text
+     * says "Реклама" (someone working in advertising) keeps its bio.
+     */
+    private static int adStart(Screen screen, int header) {
+        int first = ScreenClassifier.firstAdNode(screen);
+        if (first <= header || !ScreenClassifier.hasLegalAdMarking(screen)) {
+            return screen.nodes().size();
+        }
+        Optional<AdCard> ad = AdCard.find(screen, OptionalInt.of(header));
+        if (ad.isPresent() && ad.get().labelNode() > header && ad.get().root() > header) {
+            return Math.min(first, ad.get().root());
+        }
+        return first;
     }
 
     private static long anchorsIn(Screen screen, int subtreeRoot, List<Integer> anchors) {

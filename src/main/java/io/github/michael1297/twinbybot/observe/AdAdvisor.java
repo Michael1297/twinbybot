@@ -194,7 +194,17 @@ public class AdAdvisor {
                 }
             }
         }
-        int from = Math.max(0, label - BAND_BEFORE);
+        // A few nodes before the label (the advertiser's name, maybe the cross), but only those level with it or just
+        // above: anything higher belongs to the card before the ad.
+        int from = label;
+        UiNode.Bounds labelBounds = nodes.get(label).bounds();
+        while (from > 0 && from > label - BAND_BEFORE && isUsable(labelBounds)) {
+            UiNode.Bounds b = nodes.get(from - 1).bounds();
+            if (!isUsable(b) || b.top() < labelBounds.top() - screen.height() * 0.1) {
+                break;
+            }
+            from--;
+        }
         int to = last == label ? Math.min(nodes.size(), label + 8) : last + 1;
         int top = Integer.MAX_VALUE;
         int bottom = Integer.MIN_VALUE;
