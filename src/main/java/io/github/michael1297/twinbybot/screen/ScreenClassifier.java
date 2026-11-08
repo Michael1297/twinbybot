@@ -1,6 +1,8 @@
 package io.github.michael1297.twinbybot.screen;
 
 import java.util.Locale;
+import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
@@ -36,8 +38,28 @@ public class ScreenClassifier {
             "^(реклама|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
+    public static boolean isAdLabel(String line) {
+        return AD_LABEL.matcher(line).matches();
+    }
+
     static boolean hasAdLabel(Screen screen) {
-        return screen.lines().stream().anyMatch(line -> AD_LABEL.matcher(line).matches());
+        return screen.lines().stream().anyMatch(ScreenClassifier::isAdLabel);
+    }
+
+    /**
+     * The feed keeps the next card under the current one, so an ad card on top still leaves a profile on screen.
+     * The top card comes first in the tree: an ad card that comes before the profile's header, in a container that
+     * does not hold the header, is what the user sees. A label on the profile card (someone working in advertising)
+     * or a small banner is not.
+     */
+    private boolean adCardOnTop(Screen screen) {
+        Optional<AdCard> ad = AdCard.find(screen);
+        if (ad.isEmpty() || !ad.get().isCard()) {
+            return false;
+        }
+        OptionalInt header = profileExtractor.headerNode(screen);
+        return header.isPresent() && ad.get().labelNode() < header.getAsInt()
+                && screen.subtreeEnd(ad.get().root()) <= header.getAsInt();
     }
 
     public ScreenType classify(Screen screen) {
@@ -90,6 +112,9 @@ public class ScreenClassifier {
         }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;
+        }
+        if (adCardOnTop(screen)) {
+            return ScreenType.AD;
         }
         if (profileExtractor.extract(screen).isPresent()) {
             return ScreenType.FEED;

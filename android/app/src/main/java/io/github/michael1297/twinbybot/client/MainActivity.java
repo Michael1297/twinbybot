@@ -58,7 +58,8 @@ public class MainActivity extends Activity {
                 + "\nПоследний жест: " + AutoSwipeService.lastResult()
                 + "\nСкриншоты анкет: " + (isEnabled(ScreenshotService.class)
                         ? "включены, последний — " + ScreenshotService.lastResult()
-                        : "выключены (сервис «TwinbyBot: скриншоты анкет»)"));
+                        : "выключены (сервис «TwinbyBot: скриншоты анкет»)")
+                + "\nЭкран: " + ScreenKeeper.state());
     }
 
     @Override
@@ -120,15 +121,16 @@ public class MainActivity extends Activity {
         closeAds.setChecked(settings.closeAds());
         closeAds.setOnCheckedChangeListener((view, checked) -> settings.setCloseAds(checked));
         column.addView(closeAds);
-        column.addView(label("Работает только вместе с автосвайпом: нажимает крестик в правом верхнем углу "
-                + "рекламы, а рекламную карточку в ленте смахивает. Непонятные экраны с крестиком проверяет ИИ."));
+        column.addView(label("Работает только вместе с автосвайпом: нажимает крестик рекламы (в углу карточки "
+                + "или экрана; если правила его не нашли, крестик ищет ИИ). Не нашёл — пришлёт уведомление."));
 
         Switch keepScreenOn = new Switch(this);
         keepScreenOn.setText("Не гасить экран, пока открыт Twinby");
         keepScreenOn.setChecked(settings.keepScreenOn());
         keepScreenOn.setOnCheckedChangeListener((view, checked) -> settings.setKeepScreenOn(checked));
         column.addView(keepScreenOn);
-        column.addView(label("Экран не гаснет, пока в Twinby что-то меняется, и ещё 10 минут после этого."));
+        column.addView(label("Экран не гаснет, пока Twinby на экране и в нём что-то меняется, и ещё 10 минут "
+                + "после этого. Держит его невидимое окно 1×1 пиксель от сервиса чтения экрана."));
 
         serverStatus = new TextView(this);
         serverStatus.setPadding(0, padding, 0, 0);

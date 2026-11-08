@@ -123,8 +123,11 @@ twinby:
     ai-reader: true
   ads:
     # When the phone has auto-swipe and "close ads" on: ask the model about unrecognised screens
-    # that have a close button in the top-right corner (one cached request per screen)
+    # that have a close button in the top-right corner, and which element closes an ad when the rules
+    # find no cross (one cached request per screen)
     ai-check: true
+    # A feed ad without a close button the bot can find: swipe it away (true) or leave it and notify (false)
+    swipe-fallback: ${TWINBY_ADS_SWIPE_FALLBACK:false}
   debug:
     # Save every observation to $TWINBY_HOME/dumps (last 100) to tune recognition; holds other people's data
     dump-screens: ${TWINBY_DUMP_SCREENS:false}

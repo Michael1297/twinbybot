@@ -8,6 +8,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -45,9 +46,44 @@ public class ProfileExtractor {
     private static final int FINGERPRINT_BIO_CHARS = 300;
 
     public Optional<ProfileCard> extract(Screen screen) {
-        List<UiNode> nodes = screen.nodes();
         // Nodes holding an age: one per profile card on screen.
         List<Integer> anchors = new ArrayList<>();
+        Header header = header(screen.nodes(), anchors);
+        if (header == null) {
+            return Optional.empty();
+        }
+
+        List<String> cardLines = cardLines(screen, header, anchors);
+        List<String> headerLines = new ArrayList<>(header.lines());
+        List<String> bioLines = new ArrayList<>();
+        for (String line : cardLines) {
+            if (headerLines.remove(line)) {
+                continue;
+            }
+            if (!CHROME.contains(line.toLowerCase(Locale.ROOT)) && !NOISE.matcher(line).matches()) {
+                bioLines.add(line);
+            }
+        }
+        String bio = String.join("\n", bioLines);
+        Integer compatibility = compatibility(cardLines);
+        if (compatibility == null) {
+            compatibility = compatibility(screen.lines());
+        }
+        return Optional.of(new ProfileCard(header.name(), header.age(), bio, compatibility,
+                String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
+    }
+
+    /**
+     * Index of the node with the first profile's "Name, age", if a profile is on screen. The top card comes first in
+     * the tree, which lets the classifier tell an ad card stacked on top of the feed from the profile under it.
+     */
+    public OptionalInt headerNode(Screen screen) {
+        Header header = header(screen.nodes(), new ArrayList<>());
+        return header == null ? OptionalInt.empty() : OptionalInt.of(header.node());
+    }
+
+    /** The first "Name, age" on screen; fills {@code anchors} with every node that holds an age. */
+    private Header header(List<UiNode> nodes, List<Integer> anchors) {
         Header header = null;
         for (int i = 0; i < nodes.size(); i++) {
             List<String> lines = Screen.linesOf(nodes.get(i));
@@ -73,28 +109,7 @@ public class ProfileExtractor {
                 }
             }
         }
-        if (header == null) {
-            return Optional.empty();
-        }
-
-        List<String> cardLines = cardLines(screen, header, anchors);
-        List<String> headerLines = new ArrayList<>(header.lines());
-        List<String> bioLines = new ArrayList<>();
-        for (String line : cardLines) {
-            if (headerLines.remove(line)) {
-                continue;
-            }
-            if (!CHROME.contains(line.toLowerCase(Locale.ROOT)) && !NOISE.matcher(line).matches()) {
-                bioLines.add(line);
-            }
-        }
-        String bio = String.join("\n", bioLines);
-        Integer compatibility = compatibility(cardLines);
-        if (compatibility == null) {
-            compatibility = compatibility(screen.lines());
-        }
-        return Optional.of(new ProfileCard(header.name(), header.age(), bio, compatibility,
-                String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
+        return header;
     }
 
     /**

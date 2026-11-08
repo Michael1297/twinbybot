@@ -1,99 +1,256 @@
 package io.github.michael1297.twinbybot.observe;
 
 import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.OptionalInt;
+import java.util.Set;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import io.github.michael1297.twinbybot.ai.AdCloseFinder;
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
+import io.github.michael1297.twinbybot.screen.AdCard;
 import io.github.michael1297.twinbybot.screen.Screen;
 
 /**
- * Closes ads for a phone in auto-swipe mode that asked for it: taps the close button in the top-right corner,
- * or swipes an in-feed ad card away when it has none (Twinby lets feed ads be closed by swipe).
+ * Closes ads for a phone in auto-swipe mode that asked for it by tapping the ad's close button. The button is looked
+ * for in the ad's own top-right corner (the card's, for an ad in the feed; the screen's, for a full-screen ad): by
+ * its label first, then as a small unlabelled button or icon. When the rules find nothing, the model picks the node.
+ * Swiping a feed ad away is only a fallback that is off by default ({@code twinby.ads.swipe-fallback}).
  */
 @Component
 public class AdAdvisor {
 
-    /** Center of the close button, in screen pixels. */
-    public record CloseButton(int x, int y) {
+    /**
+     * Center of the close button, in screen pixels.
+     *
+     * @param how what found it, for the log: "label", "button", "icon" or "ai"
+     */
+    public record CloseButton(int x, int y, String how) {
     }
 
+    /** Where the ad is on screen, in pixels. */
+    record Area(int left, int top, int right, int bottom) {
+
+        int width() {
+            return right - left;
+        }
+
+        int height() {
+            return bottom - top;
+        }
+
+        boolean holds(UiNode.Bounds b) {
+            return b.centerX() >= left && b.centerX() <= right && b.centerY() >= top && b.centerY() <= bottom;
+        }
+
+        /** In the area's top-right corner: right 40%, top 30%. */
+        boolean inCorner(UiNode.Bounds b) {
+            return b.centerX() > left + width() * 0.6 && b.centerY() < top + height() * 0.3;
+        }
+
+        /** Distance from the area's top-right corner, to prefer the button closest to it. */
+        int cornerDistance(UiNode.Bounds b) {
+            return Math.abs(b.centerY() - top) + Math.abs(right - b.centerX());
+        }
+    }
+
+    private static final Logger log = LoggerFactory.getLogger(AdAdvisor.class);
+
     private static final Pattern CLOSE_LABEL = Pattern.compile(
-            "^(закрыть.*|close.*|.*close button|skip.*|пропустить.*|[x×✕✖╳])$",
+            "^(закрыть.*|скрыть.*|close.*|.*close button|dismiss.*|skip.*|пропустить.*|крестик.*|отмена|cancel"
+                    + "|[x×✕✖✗✘╳⨯❌])$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    /** Twinby's own offers to remove ads with a subscription: they open a paywall, not close the ad. */
+    private static final Pattern PAID_REMOVAL = Pattern.compile(
+            ".*(премиум|premium|подписк|без рекламы|отключить рекламу|remove ads|no ads|ad-free).*",
+            Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final int RANK_LABEL = 0;
+    private static final int RANK_BUTTON = 1;
+    private static final int RANK_ICON = 2;
+    private static final String[] HOW = {"label", "button", "icon"};
     /** Same ad still on screen after this long: try again (the close button may appear after a countdown). */
     private static final long RETRY_MS = 15_000;
+    private static final int MAX_AI_CANDIDATES = 40;
 
     private final PolicyEngine policy;
     private final Clock clock;
+    private final AdCloseFinder aiFinder;
+    private final boolean swipeFallback;
+    /** Ads already written to the log as "no close button", so a lingering ad is logged once. */
+    private final Set<Integer> reported = new LinkedHashSet<>();
 
-    public AdAdvisor(PolicyEngine policy, Clock clock) {
+    public AdAdvisor(PolicyEngine policy, Clock clock, AdCloseFinder aiFinder,
+            @Value("${twinby.ads.swipe-fallback:false}") boolean swipeFallback) {
         this.policy = policy;
         this.clock = clock;
+        this.aiFinder = aiFinder;
+        this.swipeFallback = swipeFallback;
     }
 
     public List<DeviceAction> advise(Screen screen, boolean adActivity) {
         long attempt = clock.millis() / RETRY_MS;
-        Optional<CloseButton> close = findCloseButton(screen);
+        Area area = adArea(screen, adActivity);
+        Optional<CloseButton> close = findCloseButton(screen, area, RANK_ICON);
+        if (close.isEmpty()) {
+            close = askModel(screen, area);
+        }
         if (close.isPresent()) {
             CloseButton b = close.get();
+            log.info("Ad: tapping the close button at {},{} (found by {})", b.x(), b.y(), b.how());
             return List.of(DeviceAction.tap(b.x(), b.y(), policy.nextActionDelayMs(),
                     "ad-close:" + b.x() + "," + b.y() + ":" + attempt));
         }
-        if (!adActivity) {
-            // An ad card in the feed: swipe it away like a profile.
+        int signature = screen.lines().hashCode();
+        logOnce(screen, area, signature);
+        if (adActivity) {
+            // Full-screen ad without a close button yet (countdown): wait for the next observation.
+            return List.of();
+        }
+        if (swipeFallback) {
             return List.of(DeviceAction.gesture(DeviceAction.Type.SWIPE_LEFT, policy.nextActionDelayMs(),
                     "ad-swipe:" + attempt));
         }
-        // Full-screen ad without a close button yet (countdown): wait for the next observation.
-        return List.of();
+        return List.of(DeviceAction.notify("ad-noclose:" + signature, "Реклама: крестик не найден",
+                "Закройте её сами. Чтобы бот научился её закрывать, включите на сервере TWINBY_DUMP_SCREENS=true "
+                        + "и пришлите файл из папки dumps с AD в имени."));
+    }
+
+    /** Rules only, anywhere in the screen's top-right corner: whether an unrecognised screen may be an ad. */
+    public Optional<CloseButton> findCloseButton(Screen screen) {
+        return findCloseButton(screen, fullScreen(screen), RANK_BUTTON);
+    }
+
+    /** The ad card's bounds for an ad in the feed, otherwise the whole screen. */
+    static Area adArea(Screen screen, boolean adActivity) {
+        if (!adActivity) {
+            Optional<AdCard> card = AdCard.find(screen);
+            if (card.isPresent() && card.get().isCard()) {
+                UiNode.Bounds b = card.get().bounds();
+                return new Area(b.left(), b.top(), b.right(), b.bottom());
+            }
+        }
+        return fullScreen(screen);
+    }
+
+    private static Area fullScreen(Screen screen) {
+        return new Area(0, 0, screen.width(), screen.height());
     }
 
     /**
-     * A small node in the top-right corner: one labelled "close"/"✕"/"skip" first, otherwise a clickable one
-     * without text (ad SDKs often draw the cross as an unlabelled image button).
+     * Best candidate up to {@code maxRank}: a node labelled "close"/"✕"/"скрыть"/"skip" anywhere in the ad, then a
+     * small clickable node without text in its top-right corner, then a small square unlabelled image there
+     * (ad SDKs often draw the cross as an image inside a clickable parent).
      */
-    public Optional<CloseButton> findCloseButton(Screen screen) {
+    static Optional<CloseButton> findCloseButton(Screen screen, Area area, int maxRank) {
         int width = screen.width();
         int height = screen.height();
-        if (width <= 0 || height <= 0) {
+        if (width <= 0 || height <= 0 || area.width() <= 0 || area.height() <= 0) {
             return Optional.empty();
         }
         UiNode best = null;
-        int bestRank = Integer.MAX_VALUE;
+        int bestRank = 0;
+        long bestScore = Long.MAX_VALUE;
         for (UiNode node : screen.nodes()) {
             UiNode.Bounds b = node.bounds();
-            if (b == null || b.right() <= b.left() || b.bottom() <= b.top()) {
+            if (!isUsable(b) || !area.holds(b)) {
                 continue;
             }
-            boolean topRight = b.centerX() > width * 0.70 && b.centerY() < height * 0.20;
-            boolean small = b.right() - b.left() <= width * 0.25 && b.bottom() - b.top() <= height * 0.12;
-            if (!topRight || !small) {
-                continue;
-            }
+            int w = b.right() - b.left();
+            int h = b.bottom() - b.top();
             String label = node.label().strip().toLowerCase(Locale.ROOT);
             int rank;
-            if (!label.isEmpty() && CLOSE_LABEL.matcher(label).matches()) {
-                rank = 0;
-            } else if (label.isEmpty() && node.clickable()) {
-                rank = 1;
+            if (!label.isEmpty()) {
+                if (!CLOSE_LABEL.matcher(label).matches() || PAID_REMOVAL.matcher(label).matches()
+                        || w > width * 0.6 || h > height * 0.15) {
+                    continue;
+                }
+                rank = RANK_LABEL;
+            } else if (!area.inCorner(b)) {
+                continue;
+            } else if (node.clickable() && w <= width * 0.25 && h <= height * 0.12) {
+                rank = RANK_BUTTON;
+            } else if (w <= width * 0.15 && h <= height * 0.08 && w * 2 >= h && h * 2 >= w) {
+                rank = RANK_ICON;
             } else {
                 continue;
             }
-            // Prefer the better label, then the one closest to the corner.
-            int corner = b.centerY() + (width - b.centerX());
-            int score = rank * 100_000 + corner;
-            if (score < bestRank) {
-                bestRank = score;
+            if (rank > maxRank) {
+                continue;
+            }
+            long score = rank * 1_000_000L + area.cornerDistance(b);
+            if (score < bestScore) {
+                bestScore = score;
+                bestRank = rank;
                 best = node;
             }
         }
-        return Optional.ofNullable(best).map(n -> new CloseButton(n.bounds().centerX(), n.bounds().centerY()));
+        if (best == null) {
+            return Optional.empty();
+        }
+        return Optional.of(new CloseButton(best.bounds().centerX(), best.bounds().centerY(), HOW[bestRank]));
+    }
+
+    private Optional<CloseButton> askModel(Screen screen, Area area) {
+        List<Integer> candidates = candidates(screen, area);
+        OptionalInt chosen = aiFinder.find(screen, candidates);
+        if (chosen.isEmpty()) {
+            return Optional.empty();
+        }
+        UiNode.Bounds b = screen.nodes().get(chosen.getAsInt()).bounds();
+        return Optional.of(new CloseButton(b.centerX(), b.centerY(), "ai"));
+    }
+
+    /** Smaller nodes inside the ad, closest to its top-right corner first. */
+    private static List<Integer> candidates(Screen screen, Area area) {
+        List<Integer> result = new ArrayList<>();
+        List<UiNode> nodes = screen.nodes();
+        for (int i = 0; i < nodes.size(); i++) {
+            UiNode.Bounds b = nodes.get(i).bounds();
+            if (isUsable(b) && area.holds(b) && b.right() - b.left() <= area.width() * 0.5
+                    && b.bottom() - b.top() <= area.height() * 0.3) {
+                result.add(i);
+            }
+        }
+        result.sort(Comparator.comparingInt(i -> area.cornerDistance(nodes.get(i).bounds())));
+        return result.size() > MAX_AI_CANDIDATES ? new ArrayList<>(result.subList(0, MAX_AI_CANDIDATES)) : result;
+    }
+
+    private static boolean isUsable(UiNode.Bounds b) {
+        return b != null && b.right() > b.left() && b.bottom() > b.top();
+    }
+
+    /** What the ad looked like, so the rules can be tuned from the server log. */
+    private void logOnce(Screen screen, Area area, int signature) {
+        synchronized (reported) {
+            if (!reported.add(signature)) {
+                return;
+            }
+            if (reported.size() > 100) {
+                reported.remove(reported.iterator().next());
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (int i : candidates(screen, area)) {
+            UiNode node = screen.nodes().get(i);
+            UiNode.Bounds b = node.bounds();
+            sb.append("\n  #").append(i).append(' ').append(node.className()).append(" «")
+                    .append(node.label().replace('\n', ' ')).append("» [").append(b.left()).append(',')
+                    .append(b.top()).append(',').append(b.right()).append(',').append(b.bottom()).append(']')
+                    .append(node.clickable() ? " clickable" : "");
+        }
+        log.info("Ad: no close button found in {} (screen {}x{}); nodes near its top-right corner:{}", area,
+                screen.width(), screen.height(), sb);
     }
 }
