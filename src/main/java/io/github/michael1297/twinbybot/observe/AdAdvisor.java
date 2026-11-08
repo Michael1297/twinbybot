@@ -23,6 +23,7 @@ import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
 import io.github.michael1297.twinbybot.screen.AdCard;
 import io.github.michael1297.twinbybot.screen.Screen;
+import io.github.michael1297.twinbybot.screen.ScreenClassifier;
 
 /**
  * Closes ads for a phone in auto-swipe mode that asked for it by tapping the ad's close button. The button is looked
@@ -36,13 +37,26 @@ public class AdAdvisor {
     /**
      * Center of the close button, in screen pixels.
      *
-     * @param how what found it, for the log: "label", "button", "icon" or "ai"
+     * @param how  what found it, for the log: "label", "button", "icon" or "ai"
+     * @param node index of the node in the observation
      */
-    public record CloseButton(int x, int y, String how) {
+    public record CloseButton(int x, int y, String how, int node) {
     }
 
-    /** Where the ad is on screen, in pixels. */
-    record Area(int left, int top, int right, int bottom) {
+    /**
+     * Where the ad is: on screen, in pixels, and in the tree, as node indexes {@code [fromNode, toNode)}. For an ad in
+     * the feed the close button must be one of the ad's own nodes, so Twinby's top bar (notifications, filters) and
+     * the profile under it are never candidates even when they sit in the same corner of the screen.
+     */
+    record Area(int left, int top, int right, int bottom, int fromNode, int toNode) {
+
+        Area(int left, int top, int right, int bottom) {
+            this(left, top, right, bottom, 0, Integer.MAX_VALUE);
+        }
+
+        boolean includes(int node) {
+            return node >= fromNode && node < toNode;
+        }
 
         int width() {
             return right - left;
@@ -84,6 +98,11 @@ public class AdAdvisor {
     /** Same ad still on screen after this long: try again (the close button may appear after a countdown). */
     private static final long RETRY_MS = 15_000;
     private static final int MAX_AI_CANDIDATES = 40;
+    /** Lines that end an ad block: its legal details and its call to action. */
+    private static final Pattern AD_TAIL = Pattern.compile("^(подробнее|узнать больше|перейти.*|установить.*|"
+            + "заказать.*|купить.*|learn more|install.*|more)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+    private static final int BAND_BEFORE = 3;
+    private static final int BAND_AFTER = 20;
 
     private final PolicyEngine policy;
     private final Clock clock;
@@ -111,7 +130,8 @@ public class AdAdvisor {
         }
         if (close.isPresent()) {
             CloseButton b = close.get();
-            log.info("Ad: tapping the close button at {},{} (found by {})", b.x(), b.y(), b.how());
+            log.info("Ad: tapping the close button at {},{} (found by {}): {}; ad area {}", b.x(), b.y(), b.how(),
+                    describe(screen, b.node()), area);
             return List.of(DeviceAction.tap(b.x(), b.y(), policy.nextActionDelayMs(),
                     "ad-close:" + b.x() + "," + b.y() + ":" + attempt));
         }
@@ -136,18 +156,59 @@ public class AdAdvisor {
     }
 
     /**
-     * The ad's own container for an ad in the feed (also when Twinby puts it inside the profile card), otherwise the
-     * whole screen.
+     * For an ad in the feed: the ad's own container (also when Twinby puts it inside the profile card), or, when it
+     * has none, the band of nodes around the sponsored label down to the advertiser's details. Never the whole screen,
+     * where the top-right corner holds Twinby's own buttons. For a full-screen ad: the whole screen.
      */
     Area adArea(Screen screen, boolean adActivity) {
-        if (!adActivity) {
-            Optional<AdCard> card = AdCard.find(screen, profiles.headerNode(screen));
-            if (card.isPresent() && card.get().bounds() != null) {
-                UiNode.Bounds b = card.get().bounds();
-                return new Area(b.left(), b.top(), b.right(), b.bottom());
+        if (adActivity) {
+            return fullScreen(screen);
+        }
+        Optional<AdCard> card = AdCard.find(screen, profiles.headerNode(screen));
+        if (card.isEmpty()) {
+            return fullScreen(screen);
+        }
+        int root = card.get().root();
+        if (card.get().bounds() != null) {
+            UiNode.Bounds b = card.get().bounds();
+            return new Area(b.left(), b.top(), b.right(), b.bottom(), root, screen.subtreeEnd(root));
+        }
+        return labelBand(screen, card.get().labelNode());
+    }
+
+    /**
+     * The ad's nodes when they are siblings of the profile's: a few nodes before the label (the advertiser's name and
+     * maybe the cross) to the last legal detail or call-to-action line after it, the full width of the screen.
+     */
+    private static Area labelBand(Screen screen, int label) {
+        List<UiNode> nodes = screen.nodes();
+        int last = label;
+        for (int i = label + 1; i < nodes.size() && i <= label + BAND_AFTER; i++) {
+            String text = nodes.get(i).label().toLowerCase(Locale.ROOT);
+            if (text.contains("navigationbar-") || text.matches("(?s).*вкладка \\d+ из \\d+.*")) {
+                break;
+            }
+            for (String line : Screen.linesOf(nodes.get(i))) {
+                if (ScreenClassifier.isAdMarking(line) || AD_TAIL.matcher(line).matches()) {
+                    last = i;
+                }
             }
         }
-        return fullScreen(screen);
+        int from = Math.max(0, label - BAND_BEFORE);
+        int to = last == label ? Math.min(nodes.size(), label + 8) : last + 1;
+        int top = Integer.MAX_VALUE;
+        int bottom = Integer.MIN_VALUE;
+        for (int i = from; i < to; i++) {
+            UiNode.Bounds b = nodes.get(i).bounds();
+            if (isUsable(b)) {
+                top = Math.min(top, b.top());
+                bottom = Math.max(bottom, b.bottom());
+            }
+        }
+        if (top >= bottom) {
+            return fullScreen(screen);
+        }
+        return new Area(0, top, screen.width(), bottom, from, to);
     }
 
     private static Area fullScreen(Screen screen) {
@@ -165,12 +226,14 @@ public class AdAdvisor {
         if (width <= 0 || height <= 0 || area.width() <= 0 || area.height() <= 0) {
             return Optional.empty();
         }
-        UiNode best = null;
+        int best = -1;
         int bestRank = 0;
         long bestScore = Long.MAX_VALUE;
-        for (UiNode node : screen.nodes()) {
+        List<UiNode> nodes = screen.nodes();
+        for (int i = 0; i < nodes.size(); i++) {
+            UiNode node = nodes.get(i);
             UiNode.Bounds b = node.bounds();
-            if (!isUsable(b) || !area.holds(b)) {
+            if (!area.includes(i) || !isUsable(b) || !area.holds(b)) {
                 continue;
             }
             int w = b.right() - b.left();
@@ -199,13 +262,14 @@ public class AdAdvisor {
             if (score < bestScore) {
                 bestScore = score;
                 bestRank = rank;
-                best = node;
+                best = i;
             }
         }
-        if (best == null) {
+        if (best < 0) {
             return Optional.empty();
         }
-        return Optional.of(new CloseButton(best.bounds().centerX(), best.bounds().centerY(), HOW[bestRank]));
+        UiNode.Bounds b = nodes.get(best).bounds();
+        return Optional.of(new CloseButton(b.centerX(), b.centerY(), HOW[bestRank], best));
     }
 
     private Optional<CloseButton> askModel(Screen screen, Area area) {
@@ -215,7 +279,7 @@ public class AdAdvisor {
             return Optional.empty();
         }
         UiNode.Bounds b = screen.nodes().get(chosen.getAsInt()).bounds();
-        return Optional.of(new CloseButton(b.centerX(), b.centerY(), "ai"));
+        return Optional.of(new CloseButton(b.centerX(), b.centerY(), "ai", chosen.getAsInt()));
     }
 
     /**
@@ -227,7 +291,7 @@ public class AdAdvisor {
         List<UiNode> nodes = screen.nodes();
         for (int i = 0; i < nodes.size(); i++) {
             UiNode.Bounds b = nodes.get(i).bounds();
-            if (isUsable(b) && area.holds(b) && b.right() - b.left() <= area.width() * 0.5
+            if (area.includes(i) && isUsable(b) && area.holds(b) && b.right() - b.left() <= area.width() * 0.5
                     && b.bottom() - b.top() <= area.height() * 0.3) {
                 result.add(i);
             }
@@ -248,6 +312,14 @@ public class AdAdvisor {
         return b != null && b.right() > b.left() && b.bottom() > b.top();
     }
 
+    /** One node for the log: {@code #12 android.view.View «label» [l,t,r,b] clickable}. */
+    private static String describe(Screen screen, int index) {
+        UiNode node = screen.nodes().get(index);
+        UiNode.Bounds b = node.bounds();
+        return "#" + index + " " + node.className() + " «" + node.label().replace('\n', ' ') + "» [" + b.left() + ","
+                + b.top() + "," + b.right() + "," + b.bottom() + "]" + (node.clickable() ? " clickable" : "");
+    }
+
     /** What the ad looked like, so the rules can be tuned from the server log. */
     private void logOnce(Screen screen, Area area, int signature) {
         synchronized (reported) {
@@ -260,12 +332,7 @@ public class AdAdvisor {
         }
         StringBuilder sb = new StringBuilder();
         for (int i : candidates(screen, area)) {
-            UiNode node = screen.nodes().get(i);
-            UiNode.Bounds b = node.bounds();
-            sb.append("\n  #").append(i).append(' ').append(node.className()).append(" «")
-                    .append(node.label().replace('\n', ' ')).append("» [").append(b.left()).append(',')
-                    .append(b.top()).append(',').append(b.right()).append(',').append(b.bottom()).append(']')
-                    .append(node.clickable() ? " clickable" : "");
+            sb.append("\n  ").append(describe(screen, i));
         }
         log.info("Ad: no close button found in {} (screen {}x{}); nodes near its top-right corner:{}", area,
                 screen.width(), screen.height(), sb);

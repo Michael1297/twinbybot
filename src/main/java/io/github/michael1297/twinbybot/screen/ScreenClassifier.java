@@ -34,9 +34,12 @@ public class ScreenClassifier {
         return a.contains("adactivity") || a.contains(".ads.") || a.contains("interstitial") || a.contains("rewarded");
     }
 
-    /** Ad cards carry a sponsored label on its own line ("Реклама", "Реклама. 18+", "Ad"). */
+    /**
+     * Ad cards carry a sponsored label on its own line ("Реклама", "Реклама. 18+", "Ad"); "реклам" with any ending
+     * also covers a cut-off or inflected label.
+     */
     private static final Pattern AD_LABEL = Pattern.compile(
-            "^(реклам|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
+            "^(реклам\\p{L}*|ad|ads|advertisement|sponsored|спонсорский контент)(\\s*[.·|].*)?$",
             Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
 
     /** Russian law marks every ad with an erid token and the advertiser's details (ИНН / ОГРН). */
@@ -54,6 +57,11 @@ public class ScreenClassifier {
             return true;
         }
         return hasAdLabel(screen) && lines.stream().anyMatch(line -> ADVERTISER_ID.matcher(line).matches());
+    }
+
+    /** An "erid: …" line or the advertiser's ИНН/ОГРН: the legal details printed at the bottom of an ad. */
+    public static boolean isAdMarking(String line) {
+        return ERID.matcher(line).matches() || ADVERTISER_ID.matcher(line).matches();
     }
 
     public static boolean isAdLabel(String line) {
