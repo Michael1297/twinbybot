@@ -26,7 +26,7 @@ spring:
       connect-timeout: 10s
       read-timeout: 90s
 
-  # AI via Spring AI. AI_PROVIDER picks the one provider that answers: openai | anthropic | deepseek.
+  # AI via Spring AI. AI_PROVIDER picks the one provider that answers: openai | anthropic | deepseek | gigachat.
   # Anything OpenAI-compatible (OpenRouter, Groq, Together, a local Ollama, ...) works through
   # AI_PROVIDER=openai with OPENAI_BASE_URL + OPENAI_API_KEY + OPENAI_MODEL of that service.
   # Unset keys stay "not-set" so the server starts and /api/v1/status shows aiConfigured=false.
@@ -66,6 +66,28 @@ spring:
         options:
           model: ${DEEPSEEK_MODEL:deepseek-chat}
           max-tokens: ${AI_MAX_TOKENS:4096}
+    # GigaChat (Sber) through the chat.giga starter. GIGACHAT_API_KEY is the "Authorization key" from
+    # developers.sber.ru (Base64 of client_id:client_secret); the token is fetched and refreshed by the starter.
+    gigachat:
+      auth:
+        scope: ${GIGACHAT_SCOPE:GIGACHAT_API_PERS}
+        # true skips the server certificate check: only for a quick try, not for real use
+        unsafe-ssl: ${GIGACHAT_UNSAFE_SSL:false}
+        bearer:
+          api-key: ${GIGACHAT_API_KEY:not-set}
+        certs:
+          # Sber's servers are signed by the Russian Ministry of Digital Development CA, which Java does not trust
+          # out of the box. Its root certificate ships with the app (like ca_bundle_file in Sber's Python examples),
+          # so nothing has to be installed into the JVM; GIGACHAT_CA_CERTS=file:/path/cert.crt replaces it.
+          ca-certs: ${GIGACHAT_CA_CERTS:classpath:certs/russian_trusted_root_ca.crt}
+      chat:
+        options:
+          model: ${GIGACHAT_MODEL:GigaChat-2}
+          max-tokens: ${AI_MAX_TOKENS:4096}
+      internal:
+        connect-timeout: 10s
+        # The starter waits forever by default; the phone waits about this long
+        read-timeout: 90s
 
 # Only for the jar; in Tomcat the port and HTTPS come from Tomcat's server.xml.
 server:

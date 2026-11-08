@@ -106,8 +106,14 @@ public class AiClient {
     }
 
     public boolean isConfigured() {
-        String key = env.getProperty("spring.ai." + provider() + ".api-key", "");
+        String key = env.getProperty(keyProperty(provider()), "");
         return !key.isBlank() && !KEY_NOT_SET.equals(key);
+    }
+
+    /** Where the provider's key lives: GigaChat keeps its "Authorization key" under auth.bearer. */
+    static String keyProperty(String provider) {
+        return "gigachat".equalsIgnoreCase(provider) ? "spring.ai.gigachat.auth.bearer.api-key"
+                : "spring.ai." + provider + ".api-key";
     }
 
     /**

@@ -23,10 +23,11 @@
 | Переменная | Что | По умолчанию |
 |---|---|---|
 | `TWINBY_DEVICE_TOKEN` | **обязательно**, ≥ 24 символов (`openssl rand -hex 24`); без него сервер не стартует | — |
-| `AI_PROVIDER` | кто отвечает: `deepseek`, `openai`, `anthropic` | `openai` |
+| `AI_PROVIDER` | кто отвечает: `deepseek`, `openai`, `anthropic`, `gigachat` | `openai` |
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | для `deepseek` | — / `deepseek-chat` |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, BotHub, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | для `anthropic` | — / `claude-opus-5-5` (дешевле — `claude-haiku-5-5`) |
+| `GIGACHAT_API_KEY` / `GIGACHAT_MODEL` / `GIGACHAT_SCOPE` | для `gigachat` (Сбер); сертификат Минцифры уже встроен, см. [docs/ai-providers.md](docs/ai-providers.md#gigachat-сбер) | — / `GigaChat-2` / `GIGACHAT_API_PERS` |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (тот же провайдер и ключ), например более сильная | пусто — та же, что выше |
 | `AI_MAX_TOKENS` | потолок длины ответа модели (все провайдеры). Без него OpenRouter резервирует максимум модели и при небольшом балансе отвечает 402; пусто (`AI_MAX_TOKENS=`) — не отправлять | `4096` |
 | `TWINBY_POPUP_TITLES` | всплывающие окна Twinby, которые бот закрывает при автосвайпе: фразы из их текста через запятую | `Дайте знать о себе` |

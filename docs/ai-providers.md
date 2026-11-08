@@ -1,7 +1,8 @@
 # Провайдеры ИИ
 
 Сервер работает с моделью через [Spring AI](https://docs.spring.io/spring-ai/reference/) — это стандартный
-для Spring фреймворк над разными LLM. В сборку уже входят три провайдера; **отвечает один**, его выбирает
+для Spring фреймворк над разными LLM. В сборку уже входят четыре провайдера (GigaChat — через стартер Сбера
+[spring-ai-gigachat](https://github.com/ai-forever/spring-ai-gigachat)); **отвечает один**, его выбирает
 переменная `AI_PROVIDER`. Переключение — смена переменных и перезапуск, пересборка не нужна.
 
 | `AI_PROVIDER` | Ключ | Модель (переменная, по умолчанию) | Картинки | Цена* |
@@ -9,7 +10,8 @@
 | `deepseek` | `DEEPSEEK_API_KEY` | `DEEPSEEK_MODEL`, `deepseek-chat` | нет | самый дешёвый |
 | `openai` (по умолчанию) | `OPENAI_API_KEY` | `OPENAI_MODEL`, `gpt-4o-mini` | да | дёшево |
 | `anthropic` | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL`, `claude-opus-5-5` | да | `claude-haiku-5-5`: $0.10 / $0.50, `claude-sonnet-5-5`: $2 / $10, `claude-opus-5-5`: $4 / $20 за 1M токенов (вход / выход) |
-| `openai` + `OPENAI_BASE_URL` | ключ того сервиса | его имя модели | зависит | любой OpenAI-совместимый: OpenRouter, Groq, Together, локальная Ollama … |
+| `gigachat` | `GIGACHAT_API_KEY` | `GIGACHAT_MODEL`, `GigaChat-2` | не проверено | в рублях; для физлиц есть бесплатный лимит токенов, см. [GigaChat](#gigachat-сбер) |
+| `openai` + `OPENAI_BASE_URL` | ключ того сервиса | его имя модели | зависит | любой OpenAI-совместимый: OpenRouter, [BotHub](#bothub), Groq, Together, локальная Ollama … |
 
 \* Актуальные цены — на сайтах провайдеров. Для оценки анкеты и короткого черновика хватает самых дешёвых
 моделей; на одну анкету уходит порядка 1–2 тыс. токенов. Список моделей OpenRouter с ценами и расчётом на 1000
@@ -50,6 +52,8 @@ curl -H "X-Device-Token: $TWINBY_DEVICE_TOKEN" http://localhost:8080/api/v1/stat
 | OpenAI | platform.openai.com → API keys | Нужен положительный баланс: ошибка `429 insufficient_quota` / `credit_balance_exhausted` — закончились кредиты, а не сломан бот |
 | Anthropic | platform.claude.com → API keys | Ключ вида `sk-ant-...` |
 | OpenRouter | openrouter.ai → Keys | Один ключ на сотни моделей, в том числе DeepSeek, Claude, GPT, Llama и бесплатные |
+| GigaChat | developers.sber.ru → GigaChat API → проект → «Ключ авторизации» | Это Base64 от `client_id:client_secret`, а не готовый токен: токен сервер получает и обновляет сам |
+| BotHub | bothub.chat → профиль → «Для разработчиков» (`bothub.chat/profile/for-developers`) → «Добавить ключ» | Списания из того же баланса Caps, что и в чате BotHub; оплата в рублях |
 
 **Cursor** отдельного API для своих моделей не даёт: подписка Cursor работает только внутри редактора, и
 подключить её к серверу нельзя. Те же модели (Claude, GPT) доступны напрямую через ключи Anthropic/OpenAI
@@ -93,6 +97,24 @@ set /p OPENAI_API_KEY=<"%TWINBY_HOME%\openrouter-key.txt"
 set "OPENAI_MODEL=deepseek/deepseek-chat"
 ```
 
+**GigaChat:**
+
+```bat
+set "AI_PROVIDER=gigachat"
+set /p GIGACHAT_API_KEY=<"%TWINBY_HOME%\gigachat-key.txt"
+rem set "GIGACHAT_MODEL=GigaChat-2-Pro"
+rem set "GIGACHAT_SCOPE=GIGACHAT_API_PERS"
+```
+
+**BotHub (через OpenAI-совместимый режим):**
+
+```bat
+set "AI_PROVIDER=openai"
+set "OPENAI_BASE_URL=https://openai.bothub.ru"
+set /p OPENAI_API_KEY=<"%TWINBY_HOME%\bothub-key.txt"
+set "OPENAI_MODEL=gpt-4o-mini"
+```
+
 ## Примеры: start.sh (Linux)
 
 Переменные — в файле `~/.config/twinby-bot/env`, который читает `start.sh` из
@@ -125,6 +147,26 @@ OPENAI_API_KEY=sk-or-...
 OPENAI_MODEL=deepseek/deepseek-chat
 ```
 
+**GigaChat:**
+
+```bash
+TWINBY_DEVICE_TOKEN=...
+AI_PROVIDER=gigachat
+GIGACHAT_API_KEY=MDE5Yz...           # «Ключ авторизации» из личного кабинета
+GIGACHAT_MODEL=GigaChat-2            # GigaChat-2-Pro, GigaChat-2-Max — сильнее и дороже
+# AI_CHAT_MODEL=GigaChat-2-Max       # черновики — на модели посильнее
+```
+
+**BotHub:**
+
+```bash
+TWINBY_DEVICE_TOKEN=...
+AI_PROVIDER=openai
+OPENAI_BASE_URL=https://openai.bothub.ru
+OPENAI_API_KEY=...                   # ключ из bothub.chat/profile/for-developers
+OPENAI_MODEL=gpt-4o-mini             # точное имя — на bothub.ru/models
+```
+
 **Локальная Ollama** (бесплатно, но нужна машина, которая потянет модель):
 
 ```bash
@@ -136,6 +178,54 @@ OPENAI_MODEL=qwen2.5:7b
 
 `start.sh` из [device-token.md](device-token.md) проверяет `OPENAI_API_KEY`; для других провайдеров уберите
 эту строку или замените на нужный ключ.
+
+## GigaChat (Сбер)
+
+Подключён стартером Сбера `chat.giga:spring-ai-starter-model-gigachat` версии 1.1.x: именно эта ветка собрана
+на Spring AI 1.1 и Spring Boot 3.5, как и сервер; ветка 2.x требует Spring Boot 4. Пока `AI_PROVIDER` не
+`gigachat`, стартер ничего не создаёт и на работу других провайдеров не влияет.
+
+| Переменная | Что | По умолчанию |
+|---|---|---|
+| `GIGACHAT_API_KEY` | «Ключ авторизации» из личного кабинета developers.sber.ru | — |
+| `GIGACHAT_SCOPE` | `GIGACHAT_API_PERS` — физлица, `GIGACHAT_API_B2B` / `GIGACHAT_API_CORP` — юрлица (предоплата / постоплата) | `GIGACHAT_API_PERS` |
+| `GIGACHAT_MODEL` | `GigaChat-2` (Lite), `GigaChat-2-Pro`, `GigaChat-2-Max` | `GigaChat-2` |
+| `GIGACHAT_CA_CERTS` | свой файл корневого сертификата вместо встроенного, например `file:/etc/ssl/russian_trusted_root_ca.crt` | встроенный |
+| `GIGACHAT_UNSAFE_SSL` | `true` — не проверять сертификат сервера; только чтобы быстро попробовать | `false` |
+
+`AI_CHAT_MODEL` и `AI_MAX_TOKENS` работают так же, как у остальных провайдеров.
+
+**Сертификат.** Серверы GigaChat (`api.giga.chat`, `ngw.devices.sberbank.ru`) подписаны корневым сертификатом
+Минцифры — Russian Trusted Root CA. Java ему не доверяет, и без него запросы падают с
+`PKIX path building failed … unable to find valid certification path`. Сертификат
+[со страницы Сбера](https://developers.sber.ru/docs/ru/gigachat/certificates) лежит в самом приложении
+(`src/main/resources/certs/russian_trusted_root_ca.crt`, SHA-256
+`D2:6D:2D:02:31:B7:C3:9F:92:CC:73:85:12:BA:54:10:35:19:E4:40:5D:68:B5:BD:70:3E:97:88:CA:8E:CF:31`, действует до
+2032 года) и подключается к клиенту GigaChat по умолчанию — как `ca_bundle_file` в примерах Сбера на Python.
+Ставить его в систему или в `cacerts` JVM не нужно, и другие соединения сервера он не затрагивает. Промежуточный
+сертификат (Russian Trusted Sub CA) серверы присылают сами.
+
+**Картинки.** Как GigaChat принимает снимки экрана через стартер, не проверено — с ним оставьте
+`AI_SEND_IMAGES=false`.
+
+## BotHub
+
+[BotHub](https://bothub.ru/) — российский агрегатор моделей (GPT, Claude, DeepSeek, Gemini и другие) с оплатой в
+рублях. У него есть OpenAI-совместимый API (`https://openai.bothub.ru/v1/chat/completions`), поэтому отдельной
+интеграции не нужно: он подключается так же, как OpenRouter, через `AI_PROVIDER=openai`.
+
+```bash
+AI_PROVIDER=openai
+OPENAI_BASE_URL=https://openai.bothub.ru     # без /v1: Spring AI сам добавит /v1/chat/completions
+OPENAI_API_KEY=...                            # bothub.chat → профиль → «Для разработчиков» → «Добавить ключ»
+OPENAI_MODEL=gpt-4o-mini                      # имена моделей — на bothub.ru/models
+```
+
+- Оплата идёт из баланса Caps (пакеты BotHub; токены не сгорают). Цена модели в Caps и рублях — на
+  [bothub.ru/models](https://bothub.ru/models); какие модели доступны через API, зависит от тарифа.
+- Проверено только, что адрес API отвечает (без ключа — `401 UNAUTHORIZED`); запрос с настоящим ключом не
+  проверялся. Если BotHub ответит ошибкой на `max_tokens`, задайте `AI_MAX_TOKENS=` пустым.
+- Картинки (`AI_SEND_IMAGES=true`) — только для моделей со зрением.
 
 ## То же через application.yml
 
@@ -171,5 +261,7 @@ spring:
   шлёт 0.7. Для них добавьте `spring.ai.openai.chat.options.temperature: 1` в `application.yml`.
 - **Повторы.** Временные ошибки (5xx, таймаут) повторяются один раз; ответ ждём до 90 секунд
   (`spring.http.client.read-timeout`).
+- **Пауза после отказа.** После HTTP 402/429 запросы к ИИ на время ставятся на паузу, см.
+  [openrouter-models.md](openrouter-models.md).
 - **Только один провайдер за раз.** Автоматического переключения на запасной провайдер, если у основного
   кончились деньги, пока нет.
