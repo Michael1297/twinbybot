@@ -2,6 +2,11 @@
 
 This file is written in English only; any addition to it must be in English as well.
 
+## No unit tests
+
+Do not write unit tests: new ones are not needed. Check changes by building and by running the server against
+sample requests instead. Existing tests are only kept compiling when a change breaks their build.
+
 ## Commit at the end of every task
 
 When a task that changed files is finished, always commit without asking:
