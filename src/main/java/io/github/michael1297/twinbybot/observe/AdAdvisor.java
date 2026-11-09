@@ -33,12 +33,13 @@ import io.github.michael1297.twinbybot.screen.ScreenClassifier;
  * A full-screen ad (the ad SDK's own activity) is closed with its cross, looked for in the screen's top-right corner:
  * by its label first, then as a small unlabelled button or icon; when the rules find nothing, the model picks it.
  * <p>
- * A card-sized ad in the feed is swiped away. Twinby 2.5.0 has two kinds (see docs/recon-ads-popups.md): its own
- * ads, which say "Свайпнуть вправо" and close with a swipe (remote flag {@code closeFeedAdBySwipe}), and Yandex native
- * ads, whose card has no cross at all — the only button in its corner is "⋮" ({@code ad_feedback}), which opens a
- * complaint menu. The first swipe goes left: should the card on top be the profile and not the ad, a left swipe only
- * skips it, a right one would like it. A cross with a label is still tapped; an unlabelled corner icon only after a
- * swipe left the ad on screen, and never one that looks like "⋮".
+ * A card-sized ad in the feed (see docs/recon-ads-popups.md) is closed with its cross when Twinby drew one, and
+ * swiped away otherwise: Twinby's remote flag {@code closeFeedAdBySwipe} decides whether its ads close by a swipe or
+ * by a cross, and the Yandex native card has no cross at all — the only button in its corner is "⋮"
+ * ({@code ad_feedback}), which opens a complaint menu. Yandex's card is a native Android view inside the Flutter
+ * screen, so its nodes are told from Twinby's own by their class names; its corner icon is never tapped. The first
+ * swipe goes left: should the card on top be the profile and not the ad, a left swipe only skips it, a right one
+ * would like it.
  */
 @Component
 public class AdAdvisor {
@@ -203,9 +204,10 @@ public class AdAdvisor {
     }
 
     /**
-     * A feed ad: its open menu is closed with Back; a labelled cross is tapped; otherwise the ad is swiped. When the
-     * same ad is still there in a later window, the second try is its corner icon if that may be a cross, then
-     * swipes again, in the direction of Twinby's hint ("Свайпнуть вправо") once the first left swipe did not help.
+     * A feed ad: its open menu is closed with Back; its cross is tapped when it has one — a labelled one, or Twinby's
+     * own unlabelled one in the corner (a Flutter node; never a node of the ad SDK's native card, whose corner holds
+     * "⋮"); otherwise the ad is swiped. A tap that left the ad on screen is not repeated: the ad is swiped. Swipes go
+     * left first, then in the direction of Twinby's hint ("Свайпнуть вправо") once the first one did not help.
      */
     private List<DeviceAction> skipFeedAd(Screen screen, Area area, long attempt) {
         if (isMenuOpen(screen)) {
@@ -231,24 +233,28 @@ public class AdAdvisor {
         boolean afterMenu = menuClosedAt > 0 && clock.millis() - menuClosedAt < MENU_FOLLOW_UP_MS;
         menuClosedAt = 0;
 
-        Optional<CloseButton> labelled = findCloseButton(screen, area, RANK_LABEL);
         List<DeviceAction> actions = new ArrayList<>();
         boolean tapped = false;
-        if (labelled.isPresent() && !afterMenu && count < 2) {
-            actions.add(tap(screen, labelled.get(), area, attempt));
-            tapped = true;
-        } else if (count == 1 && !tappedBefore && !afterMenu) {
-            Optional<CloseButton> corner = cornerCross(screen, area);
-            if (corner.isPresent()) {
-                actions.add(tap(screen, corner.get(), area, attempt));
+        String noCross = "it has no cross";
+        if (!tappedBefore && !afterMenu) {
+            Optional<CloseButton> cross = feedAdCross(screen, area);
+            if (cross.isPresent()) {
+                actions.add(tap(screen, cross.get(), area, attempt));
                 tapped = true;
+            } else {
+                noCross = nativeCornerIcon(screen, area)
+                        .map(i -> "its corner icon " + describe(screen, i) + " belongs to the ad SDK's card (a ⋮ menu)")
+                        .orElse(noCross);
             }
         }
         if (!tapped) {
-            DeviceAction.Type direction = count == 0 ? DeviceAction.Type.SWIPE_LEFT
+            // Swipes are counted apart from the tap: the first swipe goes left whatever came before it.
+            int swipes = count - (tappedBefore ? 1 : 0);
+            DeviceAction.Type direction = swipes <= 0 ? DeviceAction.Type.SWIPE_LEFT
                     : swipeHint(screen).orElse(DeviceAction.Type.SWIPE_LEFT);
             String why = afterMenu ? "a tap on its corner opened its menu"
-                    : count == 0 ? "feed ads close with a swipe" : "try " + (count + 1) + ": it is still on screen";
+                    : tappedBefore && swipes == 0 ? "a tap on its cross did not close it"
+                    : swipes <= 0 ? noCross : "try " + (count + 1) + ": it is still on screen";
             log.info("Ad: swiping {} because {}; ad area {}{}",
                     direction == DeviceAction.Type.SWIPE_RIGHT ? "right" : "left", why, area,
                     swipeHint(screen).map(h -> " (Twinby's hint: swipe "
@@ -269,24 +275,61 @@ public class AdAdvisor {
     }
 
     /**
-     * The ad's corner icon when it may be a cross: not Yandex's "⋮" ({@code ad_feedback}), not labelled as a menu,
-     * not shaped like "⋮" on the screenshot.
+     * A feed ad's cross: a node labelled as one anywhere in the ad, else an unlabelled icon in its top-right corner
+     * that Twinby drew (a Flutter node) and that does not look like "⋮" on the screenshot. Nodes of the ad SDK's
+     * native card are never taken for it: Yandex's card has "⋮" ({@code ad_feedback}) there and no cross.
      */
-    private Optional<CloseButton> cornerCross(Screen screen, Area area) {
-        if (menuButton(screen, area).isPresent()) {
-            return Optional.empty();
+    private Optional<CloseButton> feedAdCross(Screen screen, Area area) {
+        Optional<CloseButton> labelled = findCloseButton(screen, area, RANK_LABEL, false);
+        if (labelled.isPresent()) {
+            return labelled;
         }
-        Optional<CloseButton> corner = findCloseButton(screen, area, RANK_ICON);
+        Optional<CloseButton> corner = findCloseButton(screen, area, RANK_ICON, true);
         if (corner.isEmpty()) {
             return corner;
         }
         UiNode node = screen.nodes().get(corner.get().node());
-        if (IconShape.of(screen, node.bounds()) == IconShape.Shape.DOTS) {
-            log.info("Ad: its corner icon {} is a ⋮ menu on the screenshot, not a cross", describe(screen,
-                    corner.get().node()));
+        if (MENU_LABEL.matcher(node.label().strip()).matches()
+                || IconShape.of(screen, node.bounds()) == IconShape.Shape.DOTS) {
+            log.info("Ad: its corner icon {} is a ⋮ menu, not a cross", describe(screen, corner.get().node()));
             return Optional.empty();
         }
         return corner;
+    }
+
+    /** The unlabelled icon in the ad's corner when it is part of the ad SDK's native card, for the log. */
+    private static Optional<Integer> nativeCornerIcon(Screen screen, Area area) {
+        return findCloseButton(screen, area, RANK_ICON, false).map(CloseButton::node)
+                .filter(i -> isInNativeView(screen, i));
+    }
+
+    /**
+     * Class names Flutter's accessibility bridge gives Twinby's own nodes (Twinby 2.5.0, {@code io.flutter.view.h}).
+     * Anything else — {@code TextView}, {@code FrameLayout}, {@code LinearLayout}, an SDK's own class — comes from a
+     * native Android view embedded in the Flutter screen: the ad SDK's card.
+     */
+    private static final Set<String> FLUTTER_CLASSES = Set.of("android.view.View", "android.widget.Button",
+            "android.widget.CheckBox", "android.widget.EditText", "android.widget.HorizontalScrollView",
+            "android.widget.ImageView", "android.widget.RadioButton", "android.widget.ScrollView",
+            "android.widget.SeekBar", "android.widget.Switch");
+
+    /**
+     * Whether the node is part of a native view embedded in the Flutter screen: it or an ancestor is a native view
+     * (a class Flutter does not use, or a resource id, which Flutter nodes lack) that itself sits under a Flutter node
+     * ({@code android.view.View}). The window and the FlutterView above all of Twinby's nodes are native too, but no
+     * Flutter node is above them.
+     */
+    static boolean isInNativeView(Screen screen, int index) {
+        boolean nativeBelow = false;
+        for (int i = index; i >= 0; i = screen.parentOf(i)) {
+            UiNode node = screen.nodes().get(i);
+            if (node.viewId() != null || (node.className() != null && !FLUTTER_CLASSES.contains(node.className()))) {
+                nativeBelow = true;
+            } else if (nativeBelow && "android.view.View".equals(node.className())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private DeviceAction tap(Screen screen, CloseButton b, Area area, long attempt) {
@@ -366,16 +409,49 @@ public class AdAdvisor {
     }
 
     private Area feedAdArea(Screen screen) {
-        Optional<AdCard> card = AdCard.find(screen, profiles.headerNode(screen));
+        OptionalInt header = profiles.headerNode(screen);
+        Optional<AdCard> card = AdCard.find(screen, header);
         if (card.isEmpty()) {
             return fullScreen(screen);
         }
         int root = card.get().root();
-        if (card.get().bounds() != null) {
-            UiNode.Bounds b = card.get().bounds();
+        if (card.get().bounds() != null && isInNativeView(screen, root)) {
+            // The ad SDK's native card: Twinby's own cross, if any, is a Flutter node around it.
+            root = flutterCard(screen, root, header);
+        }
+        UiNode.Bounds b = screen.nodes().get(root).bounds();
+        if (card.get().bounds() != null && isUsable(b)) {
             return new Area(b.left(), b.top(), b.right(), b.bottom(), root, screen.subtreeEnd(root));
         }
         return labelBand(screen, card.get().labelNode());
+    }
+
+    /**
+     * The Flutter card that holds an ad SDK's native card: its highest ancestor whose subtree holds none of the
+     * profile's header, Twinby's top bar and its tabs.
+     */
+    private static int flutterCard(Screen screen, int nativeRoot, OptionalInt header) {
+        int root = nativeRoot;
+        for (int p = screen.parentOf(nativeRoot); p >= 0; p = screen.parentOf(p)) {
+            int end = screen.subtreeEnd(p);
+            if ((header.isPresent() && header.getAsInt() >= p && header.getAsInt() < end)
+                    || holdsTwinbyBars(screen, p, end)) {
+                break;
+            }
+            root = p;
+        }
+        return root;
+    }
+
+    private static boolean holdsTwinbyBars(Screen screen, int from, int to) {
+        for (int i = from; i < to; i++) {
+            String label = screen.nodes().get(i).label().strip().toLowerCase(Locale.ROOT);
+            if (TOP_BAR.matcher(label).matches() || label.contains("navigationbar-")
+                    || label.matches("(?s).*вкладка \\d+ из \\d+.*")) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -461,6 +537,14 @@ public class AdAdvisor {
      * (ad SDKs often draw the cross as an image inside a clickable parent).
      */
     static Optional<CloseButton> findCloseButton(Screen screen, Area area, int maxRank) {
+        return findCloseButton(screen, area, maxRank, false);
+    }
+
+    /**
+     * @param flutterOnly unlabelled candidates only among Twinby's own (Flutter) nodes, not among the nodes of an ad
+     *                    SDK's native card embedded in the feed
+     */
+    static Optional<CloseButton> findCloseButton(Screen screen, Area area, int maxRank, boolean flutterOnly) {
         int width = screen.width();
         int height = screen.height();
         if (width <= 0 || height <= 0 || area.width() <= 0 || area.height() <= 0) {
@@ -495,7 +579,7 @@ public class AdAdvisor {
             } else {
                 continue;
             }
-            if (rank > maxRank) {
+            if (rank > maxRank || (flutterOnly && rank > RANK_LABEL && isInNativeView(screen, i))) {
                 continue;
             }
             long score = rank * 1_000_000L + area.cornerDistance(b);
