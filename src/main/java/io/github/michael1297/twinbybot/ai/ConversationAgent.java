@@ -35,11 +35,14 @@ public class ConversationAgent {
     private final BotProperties.Conversation props;
     /** twinby.ai.chat-model: a separate (e.g. stronger) model for drafts; blank = the provider's default. */
     private final String chatModel;
+    /** How the person writes, from {@code twinby.conversation.persona} (a file). */
+    private final String persona;
 
     public ConversationAgent(AiClient ai, BotProperties properties) {
         this.ai = ai;
         this.props = properties.conversation();
         this.chatModel = properties.ai() == null ? null : properties.ai().chatModel();
+        this.persona = Prompts.text(props.persona());
     }
 
     /**
@@ -47,7 +50,7 @@ public class ConversationAgent {
      * @param history     chronological, oldest first; empty for an opener
      */
     public Suggestion draft(String peerName, Profile peerProfile, List<ChatMessage> history) {
-        String system = Prompts.render("conversation.md", Map.of("persona", props.persona()));
+        String system = Prompts.render("conversation.md", Map.of("persona", persona));
         Answer answer = ai.complete(system, describe(peerName, peerProfile, history), List.of(), Answer.class,
                 chatModel);
 

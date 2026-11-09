@@ -30,7 +30,7 @@ public record BotProperties(
             @DefaultValue("18") int minAge,
             @DefaultValue("99") int maxAge,
             @DefaultValue("classpath:stop-words.txt") Resource stopWords,
-            @DefaultValue("") String criteria,
+            @DefaultValue("classpath:prompts/criteria.md") Resource criteria,
             @DefaultValue Filters filters) {
     }
 
@@ -65,7 +65,7 @@ public record BotProperties(
     }
 
     public record Conversation(
-            @DefaultValue("") String persona,
+            @DefaultValue("classpath:prompts/persona.md") Resource persona,
             @DefaultValue("20") int historyLimit) {
     }
 }

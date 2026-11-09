@@ -122,10 +122,9 @@ twinby:
     # File with words or phrases in the bio that skip a profile without asking the model, one per line ("#" starts
     # a comment). The bundled one is src/main/resources/stop-words.txt; your own: file:/path/to/stop-words.txt
     stop-words: ${TWINBY_STOP_WORDS:classpath:stop-words.txt}
-    # Free-form description of who you are looking for; goes into the scoring prompt
-    criteria: >
-      Естественные фото с видимым лицом, заполненное описание, общие интересы.
-      Избегать пустых анкет, фейков, грубости в описании.
+    # File with a free-form description of who you are looking for; goes into the scoring prompt.
+    # The bundled one is src/main/resources/prompts/criteria.md; your own: file:/path/to/criteria.md
+    criteria: ${TWINBY_CRITERIA:classpath:prompts/criteria.md}
     # Hard filters on Twinby's profile fields: a filtered profile is skipped whatever its score.
     # The model reads the fields off the card; "unknown" decides what happens when the card does not say.
     filters:
@@ -141,10 +140,9 @@ twinby:
       zodiac-exclude: []     # e.g. [Скорпион, Близнецы]
       unknown: pass          # pass | skip: a profile that does not state a filtered field
   conversation:
-    # Who "you" are in the chats; goes into the drafting prompt
-    persona: >
-      Пишу коротко и дружелюбно, без шаблонных комплиментов внешности,
-      цепляюсь за детали из анкеты.
+    # File describing who "you" are in the chats; goes into the drafting prompt.
+    # The bundled one is src/main/resources/prompts/persona.md; your own: file:/path/to/persona.md
+    persona: ${TWINBY_PERSONA:classpath:prompts/persona.md}
     history-limit: 20
   chat:
     # Ask the model to read an open chat when the layout rules cannot tell who wrote what

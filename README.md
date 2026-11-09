@@ -30,6 +30,9 @@
 | `GIGACHAT_API_KEY` / `GIGACHAT_MODEL` / `GIGACHAT_SCOPE` | для `gigachat` (Сбер); сертификат Минцифры уже встроен, см. [docs/ai-providers.md](docs/ai-providers.md#gigachat-сбер) | — / `GigaChat-2` / `GIGACHAT_API_PERS` |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (тот же провайдер и ключ), например более сильная | пусто — та же, что выше |
 | `AI_MAX_TOKENS` | потолок длины ответа модели (все провайдеры). Без него OpenRouter резервирует максимум модели и при небольшом балансе отвечает 402; пусто (`AI_MAX_TOKENS=`) — не отправлять | `4096` |
+| `TWINBY_CRITERIA` | файл с описанием, кого вы ищете (идёт в промпт оценки анкет), например `file:/opt/twinby/criteria.md` | `src/main/resources/prompts/criteria.md` |
+| `TWINBY_PERSONA` | файл с описанием, как вы пишете (идёт в промпт черновиков сообщений), например `file:/opt/twinby/persona.md` | `src/main/resources/prompts/persona.md` |
+| `TWINBY_STOP_WORDS` | файл со стоп-словами: анкета с ними пропускается без ИИ, по одному слову или фразе в строке | `src/main/resources/stop-words.txt` |
 | `TWINBY_POPUP_TITLES` | всплывающие окна Twinby, которые бот закрывает при автосвайпе: их заголовки через запятую (слова в любом порядке) | `Дайте о себе знать` |
 | `AI_SEND_IMAGES` | оценивать анкеты и по фото: прикладывать скриншот с телефона (нужны модель со зрением и сервис «скриншоты анкет» на телефоне) | `false` |
 | `TWINBY_HOME` | каталог данных: `twinby-bot.db` и необязательный `application.yml` | `~/twinby-bot` пользователя, под которым запущен java/Tomcat |

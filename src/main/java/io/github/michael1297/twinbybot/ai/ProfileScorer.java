@@ -56,6 +56,8 @@ public class ProfileScorer {
     private final boolean sendImages;
     /** Stop words and phrases from {@code twinby.scoring.stop-words}, one per line; "#" starts a comment. */
     private final List<String> stopWords;
+    /** Who the person is looking for, from {@code twinby.scoring.criteria} (a file). */
+    private final String criteria;
 
     public ProfileScorer(AiClient ai, ProfileFilters filters, BotProperties properties) {
         this.ai = ai;
@@ -63,6 +65,7 @@ public class ProfileScorer {
         this.props = properties.scoring();
         this.sendImages = properties.ai().sendImages();
         this.stopWords = readStopWords(props.stopWords());
+        this.criteria = Prompts.text(props.criteria());
     }
 
     private static List<String> readStopWords(Resource file) {
@@ -86,7 +89,7 @@ public class ProfileScorer {
         }
 
         List<AiClient.Image> images = sendImages && screenshot != null ? List.of(screenshot) : List.of();
-        String system = Prompts.render("profile-scoring.md", Map.of("criteria", props.criteria()));
+        String system = Prompts.render("profile-scoring.md", Map.of("criteria", criteria));
         Answer answer;
         try {
             answer = ai.complete(system, describe(card), images, Answer.class);
