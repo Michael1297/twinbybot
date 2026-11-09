@@ -26,6 +26,8 @@
         <spring-ai.version>1.1.8</spring-ai.version>
         <!-- Sber's GigaChat starter; its 1.1.x line is built on Spring AI 1.1 / Spring Boot 3.5 (2.x needs Boot 4) -->
         <gigachat.version>1.1.8</gigachat.version>
+        <!-- 9.x runs on Java 17; Lucene 10 needs Java 21 -->
+        <lucene.version>9.12.3</lucene.version>
     </properties>
 
     <dependencyManagement>
@@ -69,6 +71,12 @@
         <dependency>
             <groupId>commons-codec</groupId>
             <artifactId>commons-codec</artifactId>
+        </dependency>
+        <!-- Russian word stems (Snowball) for matching stop words and pop-up titles in any word form -->
+        <dependency>
+            <groupId>org.apache.lucene</groupId>
+            <artifactId>lucene-analysis-common</artifactId>
+            <version>${lucene.version}</version>
         </dependency>
         <dependency>
             <groupId>org.xerial</groupId>

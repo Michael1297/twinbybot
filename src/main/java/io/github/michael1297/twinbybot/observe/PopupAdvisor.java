@@ -7,7 +7,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.github.benmanes.caffeine.cache.Cache;
@@ -21,6 +20,7 @@ import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.screen.Screen;
+import io.github.michael1297.twinbybot.text.Stems;
 
 /**
  * Twinby's own pop-ups over the feed ("Дайте о себе знать" and the like) block swipes until they are closed.
@@ -48,7 +48,6 @@ public class PopupAdvisor {
             Pattern.compile("^(закрыть|отмена|скрыть|пропустить|close|cancel|skip|[x×✕✖])$",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
             Pattern.compile("^(понятно|got it)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
-    private static final Pattern WORD = Pattern.compile("[\\p{L}\\d]+");
     /** Tries after which the user is told the pop-up does not close. */
     private static final int TRIES_BEFORE_NOTICE = 3;
     /** Same pop-up still there after this long: the previous try did not close it. */
@@ -84,16 +83,11 @@ public class PopupAdvisor {
     }
 
     /**
-     * Lower-case words, "ё" read as "е". The title is known by its words, not the exact phrase: the same pop-up was
-     * described as "Дайте знать о себе", while Twinby 2.5.0 has "Дайте о себе знать".
+     * The text's word stems. The title is known by its words in any order and any form, not the exact phrase: the
+     * same pop-up was described as "Дайте знать о себе", while Twinby 2.5.0 has "Дайте о себе знать".
      */
     static Set<String> words(String text) {
-        Set<String> words = new HashSet<>();
-        Matcher m = WORD.matcher(text.toLowerCase(Locale.ROOT).replace('ё', 'е'));
-        while (m.find()) {
-            words.add(m.group());
-        }
-        return words;
+        return new HashSet<>(Stems.of(text));
     }
 
     /** The closest ancestor that looks like a dialog or bottom sheet: wide, and not just a line of text. */

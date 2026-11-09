@@ -2,7 +2,6 @@ package io.github.michael1297.twinbybot.ai;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
@@ -15,6 +14,7 @@ import io.github.michael1297.twinbybot.config.BotProperties;
 import io.github.michael1297.twinbybot.profile.Decision;
 import io.github.michael1297.twinbybot.profile.ProfileCard;
 import io.github.michael1297.twinbybot.profile.Verdict;
+import io.github.michael1297.twinbybot.text.Stems;
 
 /** Cheap hard rules first, then the model; filters on profile fields apply to what the model read. */
 @Component
@@ -103,9 +103,10 @@ public class ProfileScorer {
         if (card.age() != null && (card.age() < props.minAge() || card.age() > props.maxAge())) {
             return rule("Возраст " + card.age() + " вне диапазона " + props.minAge() + "–" + props.maxAge());
         }
-        String bio = card.bio().toLowerCase(Locale.ROOT);
+        // Whole words in any form: "дети" finds "детей", "кот" does not find "который".
+        List<String> bio = Stems.of(card.bio());
         for (String word : props.stopWords()) {
-            if (!word.isBlank() && bio.contains(word.toLowerCase(Locale.ROOT))) {
+            if (Stems.containsPhrase(bio, Stems.of(word))) {
                 return rule("Стоп-слово в анкете: " + word);
             }
         }

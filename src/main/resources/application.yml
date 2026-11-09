@@ -119,6 +119,9 @@ twinby:
     like-threshold: 75
     min-age: 18
     max-age: 99
+    # Words or phrases in the bio that skip a profile without asking the model. Matched as whole words in any form
+    # (Lucene's Russian stemmer): "дети" finds "детей", "дубай" finds "в Дубае", "кот" does not find "который".
+    # Write the word itself, not a prefix; e.g. [дубай, "не ищу серьёзных"]
     stop-words: []
     # Free-form description of who you are looking for; goes into the scoring prompt
     criteria: >
