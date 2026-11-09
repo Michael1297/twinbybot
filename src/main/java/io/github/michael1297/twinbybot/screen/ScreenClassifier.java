@@ -8,6 +8,8 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
 
@@ -18,13 +20,10 @@ import io.github.michael1297.twinbybot.profile.ProfileExtractor;
  * Both need checking against real screen dumps.
  */
 @Component
+@RequiredArgsConstructor
 public class ScreenClassifier {
 
     private final ProfileExtractor profileExtractor;
-
-    public ScreenClassifier(ProfileExtractor profileExtractor) {
-        this.profileExtractor = profileExtractor;
-    }
 
     /** Full-screen ads open in the ad SDK's own activity (Google Mobile Ads, Yandex Mobile Ads). */
     public static boolean isAdActivity(String activity) {

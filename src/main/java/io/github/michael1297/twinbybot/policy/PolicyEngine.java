@@ -8,9 +8,10 @@ import java.time.ZoneId;
 import java.util.Optional;
 import java.util.concurrent.ThreadLocalRandom;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.device.SwipeLimits;
 import io.github.michael1297.twinbybot.profile.DecisionRepository;
@@ -22,9 +23,9 @@ import io.github.michael1297.twinbybot.screen.ScreenType;
  * until a person resumes explicitly.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class PolicyEngine {
-
-    private static final Logger log = LoggerFactory.getLogger(PolicyEngine.class);
 
     /** Pause length meaning "until a person calls resume". */
     public static final Duration UNTIL_RESUMED = Duration.ofSeconds(-1);
@@ -40,12 +41,6 @@ public class PolicyEngine {
     private final Clock clock;
     /** The phone's latest limits; kept in app_state so the status and stats pages know them after a restart. */
     private volatile SwipeLimits limits;
-
-    public PolicyEngine(AppStateStore state, DecisionRepository decisions, Clock clock) {
-        this.state = state;
-        this.decisions = decisions;
-        this.clock = clock;
-    }
 
     /** How long a screen stops the bot; empty when it does not. */
     public static Optional<Duration> pauseFor(ScreenType screen) {

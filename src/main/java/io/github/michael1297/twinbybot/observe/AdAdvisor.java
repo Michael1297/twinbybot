@@ -14,9 +14,10 @@ import java.util.regex.Pattern;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.ai.AdCloseFinder;
 import io.github.michael1297.twinbybot.device.DeviceAction;
@@ -42,6 +43,8 @@ import io.github.michael1297.twinbybot.screen.ScreenClassifier;
  * would like it.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class AdAdvisor {
 
     /**
@@ -90,8 +93,6 @@ public class AdAdvisor {
             return Math.abs(b.centerY() - top) + Math.abs(right - b.centerX());
         }
     }
-
-    private static final Logger log = LoggerFactory.getLogger(AdAdvisor.class);
 
     private static final Pattern CLOSE_LABEL = Pattern.compile(
             "^(закрыть.*|скрыть.*|close.*|.*close button|dismiss.*|skip.*|пропустить.*|крестик.*|отмена|cancel"
@@ -171,13 +172,6 @@ public class AdAdvisor {
     private final Cache<Integer, Tries> tries = Caffeine.newBuilder().maximumSize(100).build();
     /** When Back last closed an ad's menu that a tap had opened; 0 for never. */
     private volatile long menuClosedAt = 0;
-
-    public AdAdvisor(PolicyEngine policy, Clock clock, AdCloseFinder aiFinder, ProfileExtractor profiles) {
-        this.policy = policy;
-        this.clock = clock;
-        this.aiFinder = aiFinder;
-        this.profiles = profiles;
-    }
 
     public List<DeviceAction> advise(Screen screen, boolean adActivity) {
         long attempt = clock.millis() / RETRY_MS;

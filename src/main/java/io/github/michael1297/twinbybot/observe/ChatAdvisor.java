@@ -6,10 +6,10 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Component;
+
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.ai.ChatReader;
@@ -36,9 +36,9 @@ import io.github.michael1297.twinbybot.screen.Screen;
  * Never sends: the person pastes the draft and taps send.
  */
 @Component
+@Slf4j
 public class ChatAdvisor {
 
-    private static final Logger log = LoggerFactory.getLogger(ChatAdvisor.class);
     private static final int RECENT_LIKES_FOR_MATCH = 50;
 
     private final ChatScreenParser parser;

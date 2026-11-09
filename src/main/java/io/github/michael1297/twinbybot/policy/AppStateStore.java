@@ -5,15 +5,14 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 /** Small key-value store in SQLite for state that must survive restarts (pauses, last action time). */
 @Component
+@RequiredArgsConstructor
 public class AppStateStore {
 
     private final JdbcClient jdbc;
-
-    public AppStateStore(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
 
     public Optional<String> get(String key) {
         return jdbc.sql("select value from app_state where key = ?")

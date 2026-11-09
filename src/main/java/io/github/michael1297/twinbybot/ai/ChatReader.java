@@ -6,12 +6,13 @@ import java.util.Optional;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.screen.Screen;
@@ -22,6 +23,8 @@ import io.github.michael1297.twinbybot.screen.Screen;
  * screen text, so a chat costs one request per new state.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class ChatReader {
 
     public record Message(
@@ -35,18 +38,13 @@ public class ChatReader {
             @JsonPropertyDescription("Messages oldest first; empty if the chat has none yet") List<Message> messages) {
     }
 
-    private static final Logger log = LoggerFactory.getLogger(ChatReader.class);
     private static final int MAX_LINES = 120;
     private static final int CACHE_SIZE = 100;
 
     private final AiClient ai;
+    @Value("${twinby.chat.ai-reader:true}")
     private final boolean enabled;
     private final Cache<String, Answer> cache = Caffeine.newBuilder().maximumSize(CACHE_SIZE).build();
-
-    public ChatReader(AiClient ai, @Value("${twinby.chat.ai-reader:true}") boolean enabled) {
-        this.ai = ai;
-        this.enabled = enabled;
-    }
 
     /** Empty when switched off, AI is not configured, or the model says this is not a chat. */
     public Optional<Answer> read(Screen screen) {

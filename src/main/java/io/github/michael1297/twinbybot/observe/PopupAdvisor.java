@@ -11,10 +11,10 @@ import java.util.regex.Pattern;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.UiNode;
@@ -29,13 +29,12 @@ import io.github.michael1297.twinbybot.text.Stems;
  * Never taps the pop-up's action button. In copilot mode only a hint is shown.
  */
 @Component
+@Slf4j
 public class PopupAdvisor {
 
     /** A pop-up on screen: the node with its title and the node range of its container in the tree. */
     record Popup(String title, int titleNode, int from, int to, UiNode.Bounds bounds) {
     }
-
-    private static final Logger log = LoggerFactory.getLogger(PopupAdvisor.class);
 
     /**
      * Dismiss buttons, best first: a refusal, then closing, then a plain acknowledgement. "Хорошо" / "ОК" are left out

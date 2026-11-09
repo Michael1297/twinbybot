@@ -10,8 +10,14 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 /** A message suggested by the model. The person decides whether to send it. */
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Draft {
 
     @Id
@@ -36,9 +42,6 @@ public class Draft {
 
     private Instant createdAt;
 
-    protected Draft() {
-    }
-
     public Draft(Conversation conversation, ChatMessage replyTo, String text, boolean handoff, String handoffReason,
             Instant createdAt) {
         this.conversation = conversation;
@@ -47,33 +50,5 @@ public class Draft {
         this.handoff = handoff;
         this.handoffReason = handoffReason;
         this.createdAt = createdAt;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public Conversation getConversation() {
-        return conversation;
-    }
-
-    public ChatMessage getReplyTo() {
-        return replyTo;
-    }
-
-    public String getText() {
-        return text;
-    }
-
-    public boolean isHandoff() {
-        return handoff;
-    }
-
-    public String getHandoffReason() {
-        return handoffReason;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 }

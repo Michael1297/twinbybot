@@ -9,12 +9,12 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.device.ObserveRequest;
 import io.github.michael1297.twinbybot.screen.ScreenType;
@@ -25,9 +25,9 @@ import io.github.michael1297.twinbybot.screen.ScreenType;
  * They contain other people's profiles and chats: delete them when done.
  */
 @Component
+@Slf4j
 public class ScreenDumper {
 
-    private static final Logger log = LoggerFactory.getLogger(ScreenDumper.class);
     private static final int KEEP = 100;
     private static final DateTimeFormatter NAME = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss-SSS");
 

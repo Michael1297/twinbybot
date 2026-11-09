@@ -6,12 +6,13 @@ import java.util.Objects;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.screen.Screen;
 
@@ -20,6 +21,8 @@ import io.github.michael1297.twinbybot.screen.Screen;
  * close-like button in the top-right corner. Answers are cached per screen text, so one ad costs one request.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class AdDetector {
 
     public record Answer(
@@ -27,18 +30,13 @@ public class AdDetector {
             @JsonPropertyDescription("Short reason") String reason) {
     }
 
-    private static final Logger log = LoggerFactory.getLogger(AdDetector.class);
     private static final int MAX_LINES = 60;
     private static final int CACHE_SIZE = 200;
 
     private final AiClient ai;
+    @Value("${twinby.ads.ai-check:true}")
     private final boolean enabled;
     private final Cache<Integer, Boolean> cache = Caffeine.newBuilder().maximumSize(CACHE_SIZE).build();
-
-    public AdDetector(AiClient ai, @Value("${twinby.ads.ai-check:true}") boolean enabled) {
-        this.ai = ai;
-        this.enabled = enabled;
-    }
 
     public boolean isAd(Screen screen) {
         if (!enabled || !ai.isConfigured()) {

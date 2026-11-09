@@ -12,7 +12,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Decision {
 
     /** Who made the call: hard rules before the model, or the model itself. */
@@ -50,9 +56,6 @@ public class Decision {
 
     private Instant createdAt;
 
-    protected Decision() {
-    }
-
     public Decision(Profile profile, Verdict verdict, int score, String reasons, String redFlags, Source source,
             Instant createdAt) {
         this.profile = profile;
@@ -64,43 +67,7 @@ public class Decision {
         this.createdAt = createdAt;
     }
 
-    public Long getId() {
-        return id;
-    }
-
-    public Profile getProfile() {
-        return profile;
-    }
-
-    public Verdict getVerdict() {
-        return verdict;
-    }
-
-    public int getScore() {
-        return score;
-    }
-
-    public String getReasons() {
-        return reasons;
-    }
-
-    public String getRedFlags() {
-        return redFlags;
-    }
-
-    public Source getSource() {
-        return source;
-    }
-
-    public boolean isExecuted() {
-        return executed;
-    }
-
     public void markExecuted() {
         this.executed = true;
-    }
-
-    public Instant getCreatedAt() {
-        return createdAt;
     }
 }

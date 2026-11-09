@@ -7,12 +7,12 @@ import java.util.OptionalInt;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.config.BotProperties;
 import io.github.michael1297.twinbybot.device.UiNode;
@@ -24,6 +24,7 @@ import io.github.michael1297.twinbybot.screen.Screen;
  * may be sent. Answers are cached per ad, so one ad costs one request.
  */
 @Component
+@Slf4j
 public class AdCloseFinder {
 
     public record Answer(
@@ -31,7 +32,6 @@ public class AdCloseFinder {
             @JsonPropertyDescription("Short reason") String reason) {
     }
 
-    private static final Logger log = LoggerFactory.getLogger(AdCloseFinder.class);
     private static final int CACHE_SIZE = 100;
 
     private final AiClient ai;

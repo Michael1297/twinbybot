@@ -12,6 +12,8 @@ import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
+import lombok.RequiredArgsConstructor;
+
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 
 /**
@@ -19,6 +21,7 @@ import io.github.michael1297.twinbybot.policy.PolicyEngine;
  * server's time zone rather than with SQLite's 'localtime'.
  */
 @Service
+@RequiredArgsConstructor
 public class StatsService {
 
     public record Totals(long profiles, long likes, long skips, long ruleSkips, long autoSwipes, long matches,
@@ -37,12 +40,6 @@ public class StatsService {
     private final JdbcClient jdbc;
     private final PolicyEngine policy;
     private final Clock clock;
-
-    public StatsService(JdbcClient jdbc, PolicyEngine policy, Clock clock) {
-        this.jdbc = jdbc;
-        this.policy = policy;
-        this.clock = clock;
-    }
 
     public Stats stats(int dayCount) {
         ZoneId zone = clock.getZone();

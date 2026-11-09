@@ -12,7 +12,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ChatMessage {
 
     public enum Direction {
@@ -38,33 +44,10 @@ public class ChatMessage {
     /** When the bot first saw it on screen; message timestamps are not reliably exposed by the UI. */
     private Instant seenAt;
 
-    protected ChatMessage() {
-    }
-
     public ChatMessage(Conversation conversation, Direction direction, String text, Instant seenAt) {
         this.conversation = conversation;
         this.direction = direction;
         this.text = text;
         this.seenAt = seenAt;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public Conversation getConversation() {
-        return conversation;
-    }
-
-    public Direction getDirection() {
-        return direction;
-    }
-
-    public String getText() {
-        return text;
-    }
-
-    public Instant getSeenAt() {
-        return seenAt;
     }
 }

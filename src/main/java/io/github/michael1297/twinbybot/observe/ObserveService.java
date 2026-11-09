@@ -4,9 +4,10 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.ai.AdDetector;
 import io.github.michael1297.twinbybot.ai.AiClient;
@@ -25,9 +26,9 @@ import io.github.michael1297.twinbybot.screen.ScreenType;
  * Not transactional on purpose: AI calls take seconds and SQLite has a single connection.
  */
 @Service
+@Slf4j
+@RequiredArgsConstructor
 public class ObserveService {
-
-    private static final Logger log = LoggerFactory.getLogger(ObserveService.class);
 
     private final ScreenClassifier classifier;
     private final PolicyEngine policy;
@@ -39,21 +40,6 @@ public class ObserveService {
     private final AdDetector adDetector;
     private final PopupAdvisor popups;
     private final AiClient ai;
-
-    public ObserveService(ScreenClassifier classifier, PolicyEngine policy, FeedAdvisor feed, ChatAdvisor chat,
-            Notifier notifier, ScreenDumper dumper, AdAdvisor ads, AdDetector adDetector, PopupAdvisor popups,
-            AiClient ai) {
-        this.classifier = classifier;
-        this.policy = policy;
-        this.feed = feed;
-        this.chat = chat;
-        this.notifier = notifier;
-        this.dumper = dumper;
-        this.ads = ads;
-        this.adDetector = adDetector;
-        this.popups = popups;
-        this.ai = ai;
-    }
 
     /** Closing ads is part of auto mode: the phone must have both switches on. */
     private static boolean closesAds(ObserveRequest request) {

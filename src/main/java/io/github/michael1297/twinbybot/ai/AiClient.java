@@ -26,12 +26,13 @@ import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.content.Media;
 import org.springframework.ai.converter.BeanOutputConverter;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Provider-neutral access to the chat model through Spring AI. Which provider answers (OpenAI, Anthropic,
@@ -44,6 +45,8 @@ import org.springframework.util.MimeTypeUtils;
  * one failed request per pause instead of one per profile.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class AiClient {
 
     /** Placeholder for unset keys in application.yml, so the app starts and reports "not configured". */
@@ -78,7 +81,6 @@ public class AiClient {
         }
     }
 
-    private static final Logger log = LoggerFactory.getLogger(AiClient.class);
     private static final Pattern RETRY_AFTER = Pattern.compile("\"Retry-After\"\\s*:\\s*\"?(\\d+)");
     /** Out of credits: the balance does not come back by itself, look again after this long. */
     private static final Duration NO_CREDITS_PAUSE = Duration.ofMinutes(10);
@@ -93,12 +95,6 @@ public class AiClient {
 
     private volatile Instant pausedUntil;
     private volatile String pauseReason;
-
-    public AiClient(ChatModel chatModel, Environment env, Clock clock) {
-        this.chatModel = chatModel;
-        this.env = env;
-        this.clock = clock;
-    }
 
     /** Why requests are held back and until when, while the provider refused for money or rate. */
     public Optional<String> pause() {

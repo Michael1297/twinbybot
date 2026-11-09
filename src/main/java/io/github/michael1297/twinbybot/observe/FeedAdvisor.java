@@ -7,9 +7,10 @@ import java.util.Optional;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.ai.ProfileScore;
@@ -27,9 +28,10 @@ import io.github.michael1297.twinbybot.screen.Screen;
 
 /** Feed card on screen: score it once, then either hint the person or swipe (auto-like mode). */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class FeedAdvisor {
 
-    private static final Logger log = LoggerFactory.getLogger(FeedAdvisor.class);
     /** A card still on screen this long after the phone swiped it did not go away. */
     private static final long STUCK_MS = 20_000;
     private static final int MAX_RETRIES = 2;
@@ -50,16 +52,6 @@ public class FeedAdvisor {
     private final PolicyEngine policy;
     private final Clock clock;
     private final Cache<Long, Sent> sent = Caffeine.newBuilder().maximumSize(200).build();
-
-    public FeedAdvisor(ProfileExtractor extractor, ProfileRepository profiles, DecisionRepository decisions,
-            ProfileScorer scorer, PolicyEngine policy, Clock clock) {
-        this.extractor = extractor;
-        this.profiles = profiles;
-        this.decisions = decisions;
-        this.scorer = scorer;
-        this.policy = policy;
-        this.clock = clock;
-    }
 
     public List<DeviceAction> advise(Screen screen) {
         Optional<ProfileCard> card = extractor.extract(screen);

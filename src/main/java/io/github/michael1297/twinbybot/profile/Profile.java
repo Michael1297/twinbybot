@@ -7,7 +7,13 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Profile {
 
     @Id
@@ -21,9 +27,6 @@ public class Profile {
     private String rawText;
     private Instant firstSeen;
 
-    protected Profile() {
-    }
-
     public Profile(ProfileCard card, Instant firstSeen) {
         this.fingerprint = card.fingerprint();
         this.name = card.name();
@@ -31,33 +34,5 @@ public class Profile {
         this.bio = card.bio();
         this.rawText = card.rawText();
         this.firstSeen = firstSeen;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getFingerprint() {
-        return fingerprint;
-    }
-
-    public String getName() {
-        return name;
-    }
-
-    public Integer getAge() {
-        return age;
-    }
-
-    public String getBio() {
-        return bio;
-    }
-
-    public String getRawText() {
-        return rawText;
-    }
-
-    public Instant getFirstSeen() {
-        return firstSeen;
     }
 }

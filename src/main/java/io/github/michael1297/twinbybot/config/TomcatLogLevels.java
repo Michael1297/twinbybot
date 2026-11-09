@@ -6,11 +6,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationStartedEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.env.Environment;
 import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 /**
  * Applies {@code logging.level.*} from application.yml to loggers of Tomcat itself when the app runs as a war in a
@@ -24,20 +26,17 @@ import org.springframework.stereotype.Component;
  * Only {@link #LOGGERS} are handled: Tomcat's loggers that application.yml sets.
  */
 @Component
+@Slf4j
+@RequiredArgsConstructor
 public class TomcatLogLevels implements ApplicationListener<ApplicationStartedEvent> {
 
     /** "Error parsing HTTP request header": an HTTPS request on the plain HTTP port. */
     static final List<String> LOGGERS = List.of("org.apache.coyote.http11.Http11Processor");
 
-    private static final org.slf4j.Logger log = LoggerFactory.getLogger(TomcatLogLevels.class);
     /** Strong references: java.util.logging keeps loggers weakly, and a collected logger loses its level. */
     private static final List<Logger> KEPT = new CopyOnWriteArrayList<>();
 
     private final Environment env;
-
-    public TomcatLogLevels(Environment env) {
-        this.env = env;
-    }
 
     @Override
     public void onApplicationEvent(ApplicationStartedEvent event) {

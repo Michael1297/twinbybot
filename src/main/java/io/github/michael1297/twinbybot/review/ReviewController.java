@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import io.github.michael1297.twinbybot.ai.AiClient;
 import io.github.michael1297.twinbybot.chat.DraftRepository;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
@@ -18,6 +20,7 @@ import io.github.michael1297.twinbybot.profile.DecisionRepository;
 /** Read-only view of what the bot decided, plus resume after a stop. */
 @RestController
 @RequestMapping("/api/v1")
+@RequiredArgsConstructor
 public class ReviewController {
 
     public record DecisionView(long id, String name, Integer age, String verdict, int score, String reasons,
@@ -37,14 +40,6 @@ public class ReviewController {
     private final DraftRepository drafts;
     private final PolicyEngine policy;
     private final AiClient ai;
-
-    public ReviewController(DecisionRepository decisions, DraftRepository drafts, PolicyEngine policy,
-            AiClient ai) {
-        this.decisions = decisions;
-        this.drafts = drafts;
-        this.policy = policy;
-        this.ai = ai;
-    }
 
     @GetMapping("/decisions")
     public List<DecisionView> decisions(@RequestParam(defaultValue = "50") int limit) {

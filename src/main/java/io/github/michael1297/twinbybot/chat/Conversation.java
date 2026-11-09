@@ -10,10 +10,16 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
 import io.github.michael1297.twinbybot.profile.Profile;
 
 /** A chat with one match. Keyed by the name in the chat header, the only identity the UI exposes. */
 @Entity
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Conversation {
 
     @Id
@@ -30,42 +36,19 @@ public class Conversation {
     private Instant matchedAt;
     private Instant lastSeenAt;
 
-    protected Conversation() {
-    }
-
     public Conversation(String peerName, Instant now) {
         this.peerName = peerName;
         this.lastSeenAt = now;
-    }
-
-    public Long getId() {
-        return id;
-    }
-
-    public String getPeerName() {
-        return peerName;
-    }
-
-    public Profile getProfile() {
-        return profile;
     }
 
     public void linkProfile(Profile profile) {
         this.profile = profile;
     }
 
-    public Instant getMatchedAt() {
-        return matchedAt;
-    }
-
     public void markMatched(Instant at) {
         if (matchedAt == null) {
             matchedAt = at;
         }
-    }
-
-    public Instant getLastSeenAt() {
-        return lastSeenAt;
     }
 
     public void touch(Instant at) {
