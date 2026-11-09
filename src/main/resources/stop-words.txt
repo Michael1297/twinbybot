@@ -1,0 +1,9 @@
+# Stop words: a profile whose bio holds one of them is skipped without asking the model.
+# One word or phrase per line; "#" starts a comment. Empty file - no stop words.
+# Matched as whole words in any form (Lucene's Russian stemmer): "дети" finds "детей", "дубай" finds "в Дубае",
+# "кот" does not find "который". Write the word itself, not a prefix. Participles are not reduced to the verb:
+# "курю" does not find "курящий" - add such forms on their own line.
+#
+# Examples:
+# дубай
+# не ищу серьёзных

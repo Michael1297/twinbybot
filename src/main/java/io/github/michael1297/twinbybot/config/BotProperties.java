@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.bind.DefaultValue;
+import org.springframework.core.io.Resource;
 
 @ConfigurationProperties("twinby")
 public record BotProperties(
@@ -28,7 +29,7 @@ public record BotProperties(
             @DefaultValue("75") int likeThreshold,
             @DefaultValue("18") int minAge,
             @DefaultValue("99") int maxAge,
-            @DefaultValue List<String> stopWords,
+            @DefaultValue("classpath:stop-words.txt") Resource stopWords,
             @DefaultValue("") String criteria,
             @DefaultValue Filters filters) {
     }

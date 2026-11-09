@@ -1,11 +1,15 @@
 package io.github.michael1297.twinbybot.ai;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
@@ -50,12 +54,29 @@ public class ProfileScorer {
     private final BotProperties.Scoring props;
     private final ProfileFilters filters;
     private final boolean sendImages;
+    /** Stop words and phrases from {@code twinby.scoring.stop-words}, one per line; "#" starts a comment. */
+    private final List<String> stopWords;
 
     public ProfileScorer(AiClient ai, ProfileFilters filters, BotProperties properties) {
         this.ai = ai;
         this.filters = filters;
         this.props = properties.scoring();
         this.sendImages = properties.ai().sendImages();
+        this.stopWords = readStopWords(props.stopWords());
+    }
+
+    private static List<String> readStopWords(Resource file) {
+        if (file == null || !file.exists()) {
+            return List.of();
+        }
+        try {
+            return file.getContentAsString(StandardCharsets.UTF_8).lines()
+                    .map(line -> StringUtils.substringBefore(line, "#").strip())
+                    .filter(line -> !line.isEmpty())
+                    .toList();
+        } catch (IOException e) {
+            throw new UncheckedIOException("Cannot read stop words from " + file, e);
+        }
     }
 
     public ProfileScore score(ProfileCard card, AiClient.Image screenshot) {
@@ -105,7 +126,7 @@ public class ProfileScorer {
         }
         // Whole words in any form: "дети" finds "детей", "кот" does not find "который".
         List<String> bio = Stems.of(card.bio());
-        for (String word : props.stopWords()) {
+        for (String word : stopWords) {
             if (Stems.containsPhrase(bio, Stems.of(word))) {
                 return rule("Стоп-слово в анкете: " + word);
             }
