@@ -113,6 +113,25 @@ public class FeedAdvisor {
     }
 
     /**
+     * The profile on screen was swiped at least {@link #STUCK_MS} ago and is still there. Read-only: nothing is saved.
+     * With an ad card next to it, the ad was the card on top and took the swipe.
+     */
+    public boolean swipeDidNotTake(Screen screen) {
+        Optional<ProfileCard> card = extractor.extract(screen);
+        Sent last = card.flatMap(c -> profiles.findByFingerprint(c.fingerprint()))
+                .flatMap(decisions::findFirstByProfileOrderByCreatedAtDesc)
+                .filter(Decision::isExecuted)
+                .map(d -> sent.getIfPresent(d.getId()))
+                .orElse(null);
+        boolean stuck = last != null && clock.millis() - last.at() >= STUCK_MS;
+        if (stuck) {
+            log.info("{} is still on screen after its swipe, with an ad card next to it: the ad was on top, closing it",
+                    card.get().name());
+        }
+        return stuck;
+    }
+
+    /**
      * The swipe for this card was sent, yet the card is still on screen: the gesture did not take (the card snapped
      * back, the swipe landed on an ad card that was on top of it, a pop-up was in the way). After {@link #STUCK_MS}
      * the same swipe is sent again, up to {@link #MAX_RETRIES} times; then the user is told.

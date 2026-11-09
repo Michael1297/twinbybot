@@ -84,7 +84,10 @@ public class ObserveService {
         // The mode this response is decided in, before a swipe below can use up the daily cap.
         String status = status(request);
         List<DeviceAction> actions = switch (type) {
-            case FEED -> feed.advise(screen);
+            // The profile's swipe did not take and an ad card is on screen: the ad was on top, close it first.
+            case FEED -> closesAds(request) && classifier.hasAdCard(screen) && feed.swipeDidNotTake(screen)
+                    ? ads.advise(screen, false)
+                    : feed.advise(screen);
             case MATCH -> chat.onMatch(screen);
             case CHAT -> chat.onChat(screen);
             case PAYWALL -> request.autoSwipe() && policy.canAutoSwipe()

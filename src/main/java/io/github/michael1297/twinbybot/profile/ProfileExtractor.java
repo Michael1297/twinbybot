@@ -131,21 +131,43 @@ public class ProfileExtractor {
         }
         // The next card may be an ad: its text is not the profile's, and it changes as ads rotate.
         to = Math.min(to, adStart(screen, header.node()));
+        // An ad card may also come before the header (the card underneath is painted, and listed, first).
+        int[] ad = adCardBefore(screen, header.node());
         List<String> lines = new ArrayList<>();
         for (int i = from; i < to; i++) {
-            lines.addAll(Screen.linesOf(screen.nodes().get(i)));
+            if (i < ad[0] || i >= ad[1]) {
+                lines.addAll(Screen.linesOf(screen.nodes().get(i)));
+            }
         }
         return lines;
     }
 
     /**
+     * Node range {@code [from, to)} of an ad card that comes before the header in the tree, in its own container
+     * that does not hold the header; an empty range when there is none. Only a marked or card-sized ad: a profile line
+     * that says "Реклама" (someone working in advertising) has no such container.
+     */
+    private static int[] adCardBefore(Screen screen, int header) {
+        Optional<AdCard> ad = AdCard.find(screen, OptionalInt.of(header));
+        if (ad.isEmpty() || ad.get().root() == ad.get().labelNode() || ad.get().labelNode() > header) {
+            return new int[] {0, 0};
+        }
+        int root = ad.get().root();
+        int end = screen.subtreeEnd(root);
+        if (end > header || !(ScreenClassifier.hasLegalAdMarking(screen) || ad.get().isCard(screen))) {
+            return new int[] {0, 0};
+        }
+        return new int[] {root, end};
+    }
+
+    /**
      * Where an ad after the header begins: its own container (which may start with the advertiser's name), or the
-     * node with its label or marking. Only when the screen carries the legal ad marking, so a profile whose text
-     * says "Реклама" (someone working in advertising) keeps its bio.
+     * node with its label or marking. Only when the screen carries the legal ad marking or a card-sized ad (Yandex's
+     * card has no erid), so a profile whose text says "Реклама" (someone working in advertising) keeps its bio.
      */
     private static int adStart(Screen screen, int header) {
         int first = ScreenClassifier.firstAdNode(screen);
-        if (first <= header || !ScreenClassifier.hasLegalAdMarking(screen)) {
+        if (first <= header || !ScreenClassifier.hasAdCard(screen, OptionalInt.of(header))) {
             return screen.nodes().size();
         }
         Optional<AdCard> ad = AdCard.find(screen, OptionalInt.of(header));

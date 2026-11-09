@@ -2,7 +2,6 @@ package io.github.michael1297.twinbybot.screen;
 
 import java.util.List;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
@@ -97,33 +96,28 @@ public class ScreenClassifier {
         return -1;
     }
 
-    /**
-     * A marked ad the user sees: no profile on screen (a promo, an ad card alone), or the ad comes before the
-     * profile in the tree. The feed keeps the next card rendered under the current one and the top card comes first,
-     * so an ad after the profile's header is the next card, and the profile is what is on screen.
-     */
+    /** A marked ad with no profile on screen: a promo, or an ad card alone. With a profile, see {@link #hasAdCard}. */
     private boolean markedAdOnTop(Screen screen) {
-        if (!hasLegalAdMarking(screen)) {
-            return false;
-        }
-        OptionalInt header = profileExtractor.headerNode(screen);
-        return header.isEmpty() || firstAdNode(screen) < header.getAsInt();
+        return hasLegalAdMarking(screen) && profileExtractor.headerNode(screen).isEmpty();
     }
 
     /**
-     * The feed keeps the next card under the current one, so an ad card on top still leaves a profile on screen.
-     * The top card comes first in the tree: an ad card that comes before the profile's header, in a container that
-     * does not hold the header, is what the user sees. A label on the profile card (someone working in advertising)
-     * or a small banner is not.
+     * An ad card next to a profile on screen: the feed keeps the next card rendered under the current one, so either
+     * may be on top, and the tree's order does not tell which (Flutter orders nodes by position and paint order, the
+     * card underneath is painted first). Such a screen is a FEED screen: the profile is scored and swiped; when that
+     * swipe does not take, the ad was on top and is closed then (see ObserveService).
      */
-    private boolean adCardOnTop(Screen screen) {
-        Optional<AdCard> ad = AdCard.find(screen);
-        if (ad.isEmpty() || !ad.get().isCard(screen)) {
-            return false;
-        }
-        OptionalInt header = profileExtractor.headerNode(screen);
-        return header.isPresent() && ad.get().labelNode() < header.getAsInt()
-                && screen.subtreeEnd(ad.get().root()) <= header.getAsInt();
+    public boolean hasAdCard(Screen screen) {
+        return hasAdCard(screen, profileExtractor.headerNode(screen));
+    }
+
+    /**
+     * @param profileHeader the profile's "Name, age" node: the ad's container must not hold it, so a profile that
+     *                      says "Реклама" (someone working in advertising) is not taken for an ad card
+     */
+    public static boolean hasAdCard(Screen screen, OptionalInt profileHeader) {
+        return hasLegalAdMarking(screen)
+                || AdCard.find(screen, profileHeader).filter(ad -> ad.isCard(screen)).isPresent();
     }
 
     public ScreenType classify(Screen screen) {
@@ -178,13 +172,15 @@ public class ScreenClassifier {
         if (markedAdOnTop(screen)) {
             return ScreenType.AD;
         }
+        // The feed's two stacked cards, a profile and an ad (maybe a Premium promo): the profile goes first.
+        boolean profile = profileExtractor.extract(screen).isPresent();
+        if (profile && hasAdCard(screen)) {
+            return ScreenType.FEED;
+        }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;
         }
-        if (adCardOnTop(screen)) {
-            return ScreenType.AD;
-        }
-        if (profileExtractor.extract(screen).isPresent()) {
+        if (profile) {
             return ScreenType.FEED;
         }
         // After FEED on purpose: a profile that mentions advertising is still a profile.
