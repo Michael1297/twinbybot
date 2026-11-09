@@ -33,6 +33,8 @@ public class FeedAdvisor {
     /** A card still on screen this long after the phone swiped it did not go away. */
     private static final long STUCK_MS = 20_000;
     private static final int MAX_RETRIES = 2;
+    /** An unreadable feed card still on screen this long after its swipe is swiped again. */
+    private static final long UNREADABLE_RETRY_MS = 30_000;
 
     /**
      * The swipe for a decision: when the phone performs it (sent plus the pause between actions), and how many times
@@ -100,6 +102,27 @@ public class FeedAdvisor {
             return List.of(DeviceAction.gesture(gesture, delay, ref));
         }
         return List.of(DeviceAction.notify(ref, hintTitle(profile, decision), hintText(decision)));
+    }
+
+    /**
+     * A feed card the bot cannot read as a profile: Twinby's card buttons ({@code profileFeed-…}) are on screen, but
+     * no "Name, age" header — a profile that hides its age, for one. The model has said it is not an ad, or was not
+     * asked. Without a profile there is nothing to score, so in auto mode the card is skipped with a left swipe,
+     * once per {@link #UNREADABLE_RETRY_MS} while it stays on screen.
+     */
+    public List<DeviceAction> skipUnreadable(Screen screen) {
+        if (!screen.request().autoSwipe() || !policy.canAutoSwipe()) {
+            return List.of();
+        }
+        int signature = screen.lines().hashCode();
+        log.info("Feed card without a readable \"Name, age\" header (age hidden?): swiping left to skip it");
+        return List.of(DeviceAction.gesture(DeviceAction.Type.SWIPE_LEFT, policy.nextActionDelayMs(),
+                "unreadable:" + signature + ":" + clock.millis() / UNREADABLE_RETRY_MS));
+    }
+
+    /** Whether the screen shows a feed card: Twinby's buttons on it are named "profileFeed-…". */
+    public static boolean isFeedCard(Screen screen) {
+        return screen.lines().stream().anyMatch(line -> line.startsWith("profileFeed-"));
     }
 
     /**

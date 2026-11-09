@@ -108,6 +108,8 @@ public class ObserveService {
             case AD -> closesAds(request)
                     ? ads.advise(screen, ScreenClassifier.isAdActivity(request.activity()))
                     : List.of();
+            // A feed card that is neither a readable profile nor an ad (no age in its header): skip it.
+            case UNKNOWN -> FeedAdvisor.isFeedCard(screen) ? feed.skipUnreadable(screen) : List.of();
             default -> List.of();
         };
         return ObserveResponse.of(type, status, actions);
