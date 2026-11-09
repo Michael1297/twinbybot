@@ -7,6 +7,12 @@ This file is written in English only; any addition to it must be in English as w
 Do not write unit tests: new ones are not needed. Check changes by building and by running the server against
 sample requests instead. Existing tests are only kept compiling when a change breaks their build.
 
+## Prefer ready-made library methods on the server
+
+In the server (`src/`), when a library available from Maven already has a method for the job (Spring, Apache Commons,
+Jackson, Guava and the like), use it instead of writing your own helper. Add the dependency to `pom.xml` if needed.
+Own code is for logic that is specific to this project.
+
 ## Commit at the end of every task
 
 When a task that changed files is finished, always commit without asking:
