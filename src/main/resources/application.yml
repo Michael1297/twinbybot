@@ -97,7 +97,10 @@ logging:
   level:
     # "Error parsing HTTP request header ... Invalid character found in method name [0x16 0x03 ...]" is an HTTPS
     # request (browser HTTPS-first, internet scanners) hitting the plain HTTP port: harmless, Tomcat drops it.
-    # WARN hides that INFO line; set TWINBY_HTTP_PARSE_LOG=INFO to see it again.
+    # WARN hides that INFO line; set TWINBY_HTTP_PARSE_LOG=INFO to see it again. In a standalone Tomcat the line goes
+    # to catalina.out through Tomcat's own logging; the app passes this level on to it at startup (TomcatLogLevels).
+    # If it still shows up there, add to Tomcat's conf/logging.properties:
+    #   org.apache.coyote.http11.Http11Processor.level = WARNING
     org.apache.coyote.http11.Http11Processor: ${TWINBY_HTTP_PARSE_LOG:WARN}
 
 twinby:
