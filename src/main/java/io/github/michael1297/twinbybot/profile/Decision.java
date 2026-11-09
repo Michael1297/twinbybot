@@ -18,7 +18,9 @@ public class Decision {
     /** Who made the call: hard rules before the model, or the model itself. */
     public enum Source {
         RULES,
-        MODEL
+        MODEL,
+        /** The model refused to score the profile (its content filter); skipped without a score. */
+        REFUSED
     }
 
     @Id

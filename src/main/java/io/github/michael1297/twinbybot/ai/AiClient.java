@@ -59,6 +59,25 @@ public class AiClient {
         }
     }
 
+    /**
+     * The model answered in prose instead of JSON: a refusal, such as GigaChat's stock reply on topics its filter
+     * blocks ("Генеративные языковые модели не обладают собственным мнением…"). Asking again gets the same answer.
+     */
+    public static class AiRefusal extends AiException {
+
+        private final String answer;
+
+        public AiRefusal(String message, String answer) {
+            super(message, null);
+            this.answer = answer;
+        }
+
+        /** What the model wrote instead of JSON. */
+        public String answer() {
+            return answer;
+        }
+    }
+
     private static final Logger log = LoggerFactory.getLogger(AiClient.class);
     private static final Pattern RETRY_AFTER = Pattern.compile("\"Retry-After\"\\s*:\\s*\"?(\\d+)");
     /** Out of credits: the balance does not come back by itself, look again after this long. */
@@ -143,11 +162,63 @@ public class AiClient {
         if (text == null) {
             throw new AiException(provider() + " returned no text", null);
         }
+        String json = jsonObject(text);
+        if (json == null) {
+            String answer = text.strip().replaceAll("\\s+", " ");
+            log.warn("{} answered without JSON (a refusal?): {}", provider(), answer);
+            throw new AiRefusal(provider() + " answered without JSON: " + answer, answer);
+        }
         try {
-            return converter.convert(text);
+            return converter.convert(json);
         } catch (RuntimeException e) {
             throw new AiException(provider() + " returned JSON that does not match " + type.getSimpleName(), e);
         }
+    }
+
+    private static final Pattern OPENING_FENCE = Pattern.compile("^```[\\p{Alnum}_-]*");
+
+    /**
+     * The JSON object in the model's answer, or null when there is none. Models wrap it in a code fence or add a line
+     * of text around it. GigaChat may put the brace on the fence line ("```{" or "```json {"), and Spring AI's own
+     * cleaner then drops that whole line with the brace in it: the fence is cut here first, and an object whose
+     * opening brace went missing anyway ({@code "facts": {...}}) gets it back.
+     */
+    static String jsonObject(String text) {
+        String t = OPENING_FENCE.matcher(text.strip()).replaceFirst("").strip();
+        if (t.endsWith("```")) {
+            t = t.substring(0, t.length() - 3).strip();
+        }
+        if (t.startsWith("\"")) {
+            t = "{" + t;
+            // Lost the closing brace as well: add the ones still open.
+            t = t + "}".repeat(Math.max(0, openBraces(t)));
+        }
+        int start = t.indexOf('{');
+        int end = t.lastIndexOf('}');
+        return start < 0 || end <= start ? null : t.substring(start, end + 1);
+    }
+
+    /** Braces opened and not closed, outside JSON strings. */
+    private static int openBraces(String json) {
+        int depth = 0;
+        boolean inString = false;
+        for (int i = 0; i < json.length(); i++) {
+            char c = json.charAt(i);
+            if (inString) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    inString = false;
+                }
+            } else if (c == '"') {
+                inString = true;
+            } else if (c == '{') {
+                depth++;
+            } else if (c == '}') {
+                depth--;
+            }
+        }
+        return depth;
     }
 
     private ChatResponse call(Prompt prompt) {
