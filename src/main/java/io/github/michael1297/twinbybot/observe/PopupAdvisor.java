@@ -3,15 +3,15 @@ package io.github.michael1297.twinbybot.observe;
 import java.time.Clock;
 import java.util.Arrays;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -60,12 +60,7 @@ public class PopupAdvisor {
     /** Each title's words, lower-case: a label holding all of them, in any order, carries the title. */
     private final List<Set<String>> titleWords;
     /** First try per pop-up (by its text), to switch from its button to Back when the button did not close it. */
-    private final Map<Integer, Long> firstTry = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, Long> eldest) {
-            return size() > 50;
-        }
-    };
+    private final Cache<Integer, Long> firstTry = Caffeine.newBuilder().maximumSize(50).build();
 
     public PopupAdvisor(PolicyEngine policy, Clock clock,
             @Value("${twinby.popups.titles:Дайте о себе знать}") String[] titles) {
@@ -120,10 +115,7 @@ public class PopupAdvisor {
                     "Закройте окно «" + popup.title() + "», иначе свайпы не работают."));
         }
         long attempt = clock.millis() / RETRY_MS;
-        long first;
-        synchronized (firstTry) {
-            first = firstTry.computeIfAbsent(signature, s -> attempt);
-        }
+        long first = firstTry.get(signature, s -> attempt);
         Optional<UiNode> button = attempt == first ? dismissButton(screen, popup) : Optional.empty();
         if (button.isPresent()) {
             UiNode.Bounds b = button.get().bounds();

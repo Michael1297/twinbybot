@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
@@ -72,8 +73,8 @@ public class ProfileScorer {
             // The model's filter does not want to talk about this profile, and would say the same again on every
             // observation: skip it, so the feed moves on instead of asking forever.
             return new ProfileScore(Verdict.SKIP, 0,
-                    List.of("ИИ отказался оценивать анкету: " + abbreviate(e.answer(), 200)), List.of(),
-                    Decision.Source.REFUSED);
+                    List.of("ИИ отказался оценивать анкету: " + StringUtils.abbreviate(e.answer(), "…", 200)),
+                    List.of(), Decision.Source.REFUSED);
         }
 
         // Filters on the fields the model read: skip regardless of the score.
@@ -109,10 +110,6 @@ public class ProfileScorer {
             }
         }
         return filters.beforeModel(card).map(ProfileScorer::rule).orElse(null);
-    }
-
-    private static String abbreviate(String text, int max) {
-        return text.length() <= max ? text : text.substring(0, max - 1) + "…";
     }
 
     private static ProfileScore rule(String reason) {

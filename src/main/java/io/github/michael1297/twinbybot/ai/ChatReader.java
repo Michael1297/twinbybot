@@ -1,10 +1,11 @@
 package io.github.michael1297.twinbybot.ai;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,12 +41,7 @@ public class ChatReader {
 
     private final AiClient ai;
     private final boolean enabled;
-    private final Map<String, Answer> cache = new LinkedHashMap<>(CACHE_SIZE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, Answer> eldest) {
-            return size() > CACHE_SIZE;
-        }
-    };
+    private final Cache<String, Answer> cache = Caffeine.newBuilder().maximumSize(CACHE_SIZE).build();
 
     public ChatReader(AiClient ai, @Value("${twinby.chat.ai-reader:true}") boolean enabled) {
         this.ai = ai;
@@ -58,17 +54,12 @@ public class ChatReader {
             return Optional.empty();
         }
         String described = describe(screen);
-        Answer answer;
-        synchronized (cache) {
-            answer = cache.get(described);
-        }
+        Answer answer = cache.getIfPresent(described);
         if (answer == null) {
             answer = ai.complete(Prompts.render("chat-reader.md", Map.of()), described, List.of(), Answer.class);
             log.info("AI chat read: isChat={} peer={} messages={}", answer.isChat(), answer.peerName(),
                     answer.messages() == null ? 0 : answer.messages().size());
-            synchronized (cache) {
-                cache.put(described, answer);
-            }
+            cache.put(described, answer);
         }
         if (!answer.isChat() || answer.peerName() == null || answer.peerName().isBlank()) {
             return Optional.empty();

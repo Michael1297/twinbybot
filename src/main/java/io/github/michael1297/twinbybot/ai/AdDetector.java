@@ -1,10 +1,11 @@
 package io.github.michael1297.twinbybot.ai;
 
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -32,12 +33,7 @@ public class AdDetector {
 
     private final AiClient ai;
     private final boolean enabled;
-    private final Map<Integer, Boolean> cache = new LinkedHashMap<>(CACHE_SIZE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, Boolean> eldest) {
-            return size() > CACHE_SIZE;
-        }
-    };
+    private final Cache<Integer, Boolean> cache = Caffeine.newBuilder().maximumSize(CACHE_SIZE).build();
 
     public AdDetector(AiClient ai, @Value("${twinby.ads.ai-check:true}") boolean enabled) {
         this.ai = ai;
@@ -49,11 +45,9 @@ public class AdDetector {
             return false;
         }
         int key = Objects.hash(screen.lines(), screen.request().activity());
-        synchronized (cache) {
-            Boolean known = cache.get(key);
-            if (known != null) {
-                return known;
-            }
+        Boolean known = cache.getIfPresent(key);
+        if (known != null) {
+            return known;
         }
         boolean isAd;
         try {
@@ -65,9 +59,7 @@ public class AdDetector {
             log.warn("AI ad check failed: {}", e.getMessage());
             return false;
         }
-        synchronized (cache) {
-            cache.put(key, isAd);
-        }
+        cache.put(key, isAd);
         return isAd;
     }
 

@@ -5,6 +5,7 @@ import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import io.github.michael1297.twinbybot.config.BotProperties;
@@ -50,14 +51,14 @@ public class ProfileFilters {
         ProfileScorer.Facts x = facts == null ? ProfileScorer.Facts.UNKNOWN : facts;
 
         if (is(f.children(), "without")) {
-            if (eq(x.children(), "yes")) {
+            if (is(x.children(), "yes")) {
                 return reason("есть дети");
             }
             if (unknown(x.children()) && skipUnknown()) {
                 return reason("про детей не указано");
             }
         } else if (is(f.children(), "with")) {
-            if (eq(x.children(), "no")) {
+            if (is(x.children(), "no")) {
                 return reason("нет детей");
             }
             if (unknown(x.children()) && skipUnknown()) {
@@ -66,7 +67,7 @@ public class ProfileFilters {
         }
 
         if (is(f.smoking(), "non-smoker")) {
-            if (eq(x.smoking(), "yes") || eq(x.smoking(), "sometimes")) {
+            if (is(x.smoking(), "yes") || is(x.smoking(), "sometimes")) {
                 return reason("курит");
             }
             if (unknown(x.smoking()) && skipUnknown()) {
@@ -76,8 +77,8 @@ public class ProfileFilters {
 
         if (is(f.alcohol(), "non-drinker") || is(f.alcohol(), "not-often")) {
             boolean drinks = is(f.alcohol(), "non-drinker")
-                    ? eq(x.alcohol(), "often") || eq(x.alcohol(), "sometimes")
-                    : eq(x.alcohol(), "often");
+                    ? is(x.alcohol(), "often") || is(x.alcohol(), "sometimes")
+                    : is(x.alcohol(), "often");
             if (drinks) {
                 return reason("алкоголь: " + x.alcohol());
             }
@@ -100,7 +101,7 @@ public class ProfileFilters {
         }
 
         if (is(f.lookingFor(), "serious")) {
-            if (eq(x.lookingFor(), "casual") || eq(x.lookingFor(), "friendship")) {
+            if (is(x.lookingFor(), "casual") || is(x.lookingFor(), "friendship")) {
                 return reason("ищет: " + x.lookingFor());
             }
             if (unknown(x.lookingFor()) && skipUnknown()) {
@@ -109,7 +110,7 @@ public class ProfileFilters {
         }
 
         if (is(f.education(), "higher")) {
-            if (eq(x.education(), "other")) {
+            if (is(x.education(), "other")) {
                 return reason("нет высшего образования");
             }
             if (unknown(x.education()) && skipUnknown()) {
@@ -135,15 +136,12 @@ public class ProfileFilters {
         return Optional.of("Фильтр: " + what);
     }
 
-    private static boolean is(String setting, String value) {
-        return setting != null && setting.strip().equalsIgnoreCase(value);
-    }
-
-    private static boolean eq(String fact, String value) {
-        return fact != null && fact.strip().equalsIgnoreCase(value);
+    /** A setting or a fact read by the model equals the value, ignoring case and spaces around it. */
+    private static boolean is(String settingOrFact, String value) {
+        return StringUtils.equalsIgnoreCase(StringUtils.strip(settingOrFact), value);
     }
 
     private static boolean unknown(String fact) {
-        return fact == null || fact.isBlank() || eq(fact, "unknown");
+        return StringUtils.isBlank(fact) || is(fact, "unknown");
     }
 }

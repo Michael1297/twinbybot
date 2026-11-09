@@ -1,11 +1,12 @@
 package io.github.michael1297.twinbybot.ai;
 
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.OptionalInt;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,12 +37,7 @@ public class AdCloseFinder {
     private final AiClient ai;
     private final boolean enabled;
     private final boolean sendImages;
-    private final Map<Integer, Integer> cache = new LinkedHashMap<>(CACHE_SIZE, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, Integer> eldest) {
-            return size() > CACHE_SIZE;
-        }
-    };
+    private final Cache<Integer, Integer> cache = Caffeine.newBuilder().maximumSize(CACHE_SIZE).build();
 
     public AdCloseFinder(AiClient ai, BotProperties properties,
             @Value("${twinby.ads.ai-check:true}") boolean enabled) {
@@ -76,18 +72,13 @@ public class AdCloseFinder {
             key.add(b);
         }
         int cacheKey = key.hashCode();
-        Integer known;
-        synchronized (cache) {
-            known = cache.get(cacheKey);
-        }
+        Integer known = cache.getIfPresent(cacheKey);
         if (known == null) {
             known = ask(screen, list.toString(), candidates.size());
             if (known == null) {
                 return OptionalInt.empty();
             }
-            synchronized (cache) {
-                cache.put(cacheKey, known);
-            }
+            cache.put(cacheKey, known);
         }
         return known < 0 ? OptionalInt.empty() : OptionalInt.of(candidates.get(known));
     }

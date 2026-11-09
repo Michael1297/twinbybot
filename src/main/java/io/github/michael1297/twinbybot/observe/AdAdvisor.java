@@ -3,16 +3,16 @@ package io.github.michael1297.twinbybot.observe;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -166,14 +166,9 @@ public class AdAdvisor {
     private final AdCloseFinder aiFinder;
     private final ProfileExtractor profiles;
     /** Ads already written to the log as "no close button", so a lingering ad is logged once. */
-    private final Set<Integer> reported = new LinkedHashSet<>();
+    private final Cache<Integer, Boolean> reported = Caffeine.newBuilder().maximumSize(100).build();
     /** Tries per feed ad, by the ad's text. */
-    private final Map<Integer, Tries> tries = new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Integer, Tries> eldest) {
-            return size() > 100;
-        }
-    };
+    private final Cache<Integer, Tries> tries = Caffeine.newBuilder().maximumSize(100).build();
     /** When Back last closed an ad's menu that a tap had opened; 0 for never. */
     private volatile long menuClosedAt = 0;
 
@@ -217,10 +212,7 @@ public class AdAdvisor {
                     "ad-menu-back:" + attempt));
         }
         int key = adKey(screen, area);
-        Tries before;
-        synchronized (tries) {
-            before = tries.get(key);
-        }
+        Tries before = tries.getIfPresent(key);
         if (before != null && before.window() == attempt) {
             // Already acted on this ad in this window; give the gesture time to finish.
             return List.of();
@@ -268,9 +260,7 @@ public class AdAdvisor {
                             + "бот научился, включите на сервере TWINBY_DUMP_SCREENS=true и пришлите файл из папки "
                             + "dumps с AD в имени."));
         }
-        synchronized (tries) {
-            tries.put(key, new Tries(attempt, count + 1, tappedBefore || tapped));
-        }
+        tries.put(key, new Tries(attempt, count + 1, tappedBefore || tapped));
         return actions;
     }
 
@@ -647,13 +637,8 @@ public class AdAdvisor {
 
     /** What the ad looked like, so the rules can be tuned from the server log. */
     private void logOnce(Screen screen, Area area, int signature) {
-        synchronized (reported) {
-            if (!reported.add(signature)) {
-                return;
-            }
-            if (reported.size() > 100) {
-                reported.remove(reported.iterator().next());
-            }
+        if (reported.asMap().putIfAbsent(signature, Boolean.TRUE) != null) {
+            return;
         }
         StringBuilder sb = new StringBuilder();
         for (int i : candidates(screen, area)) {

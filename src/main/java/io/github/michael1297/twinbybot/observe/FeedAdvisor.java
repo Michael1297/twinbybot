@@ -1,11 +1,11 @@
 package io.github.michael1297.twinbybot.observe;
 
 import java.time.Clock;
-import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
+
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -49,12 +49,7 @@ public class FeedAdvisor {
     private final ProfileScorer scorer;
     private final PolicyEngine policy;
     private final Clock clock;
-    private final Map<Long, Sent> sent = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<Long, Sent> eldest) {
-            return size() > 200;
-        }
-    });
+    private final Cache<Long, Sent> sent = Caffeine.newBuilder().maximumSize(200).build();
 
     public FeedAdvisor(ProfileExtractor extractor, ProfileRepository profiles, DecisionRepository decisions,
             ProfileScorer scorer, PolicyEngine policy, Clock clock) {
@@ -134,7 +129,7 @@ public class FeedAdvisor {
             String ref) {
         long now = clock.millis();
         // Swiped before a server restart: count from now.
-        Sent last = sent.computeIfAbsent(decision.getId(), id -> new Sent(now, 0));
+        Sent last = sent.get(decision.getId(), id -> new Sent(now, 0));
         if (now - last.at() < STUCK_MS) {
             return List.of();
         }

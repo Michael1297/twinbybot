@@ -1,10 +1,6 @@
 package io.github.michael1297.twinbybot.profile;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -13,6 +9,8 @@ import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.apache.commons.codec.digest.DigestUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import io.github.michael1297.twinbybot.device.UiNode;
@@ -196,16 +194,7 @@ public class ProfileExtractor {
     }
 
     static String fingerprint(String name, Integer age, String bio) {
-        String normalizedBio = bio.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip();
-        if (normalizedBio.length() > FINGERPRINT_BIO_CHARS) {
-            normalizedBio = normalizedBio.substring(0, FINGERPRINT_BIO_CHARS);
-        }
-        String key = name.toLowerCase(Locale.ROOT) + "|" + age + "|" + normalizedBio;
-        try {
-            byte[] hash = MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(hash);
-        } catch (NoSuchAlgorithmException e) {
-            throw new IllegalStateException(e);
-        }
+        String normalizedBio = StringUtils.left(bio.toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").strip(), FINGERPRINT_BIO_CHARS);
+        return DigestUtils.sha256Hex(name.toLowerCase(Locale.ROOT) + "|" + age + "|" + normalizedBio);
     }
 }
