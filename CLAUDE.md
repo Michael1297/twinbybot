@@ -10,7 +10,8 @@ sample requests instead. Existing tests are only kept compiling when a change br
 ## Prefer ready-made library methods on the server
 
 In the server (`src/`), when a library available from Maven already has a method for the job (Spring, Apache Commons,
-Jackson, Guava and the like), use it instead of writing your own helper. Add the dependency to `pom.xml` if needed.
+Jackson, Guava, Lombok and the like), use it instead of writing your own helper. Boilerplate (getters, setters,
+constructors that only assign fields, loggers) is generated with Lombok rather than written by hand. Add the dependency to `pom.xml` if needed.
 Own code is for logic that is specific to this project.
 
 ## Commit at the end of every task
