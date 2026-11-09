@@ -22,7 +22,8 @@ public class ObserverService extends AccessibilityService {
 
     private static final String TAG = "TwinbyBot";
     private static final long SETTLE_DELAY_MS = 700;
-    private static final long RESEND_SAME_SCREEN_MS = 60_000;
+    /** An unchanged screen is sent again after this long: the server retries a swipe or an ad that did not go away. */
+    private static final long RESEND_SAME_SCREEN_MS = 30_000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private final AtomicBoolean inFlight = new AtomicBoolean(false);

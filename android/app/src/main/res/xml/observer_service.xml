@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Read-only: window content only, no gestures, no screenshots. -->
+<!-- Read-only: window content only, no gestures, no screenshots.
+     flagReportViewIds: resource ids of native views inside Twinby's Flutter screen (the Yandex ad card: ad_feedback,
+     ad_sponsored, native_ad_container); flagIncludeNotImportantViews: that card's containers too. -->
 <accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
     android:accessibilityEventTypes="typeWindowStateChanged|typeWindowContentChanged|typeViewScrolled"
     android:accessibilityFeedbackType="feedbackGeneric"
+    android:accessibilityFlags="flagReportViewIds|flagIncludeNotImportantViews"
     android:canPerformGestures="false"
     android:canRetrieveWindowContent="true"
     android:description="@string/observer_service_description"

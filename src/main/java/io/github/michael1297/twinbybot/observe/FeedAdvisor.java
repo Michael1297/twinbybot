@@ -1,7 +1,10 @@
 package io.github.michael1297.twinbybot.observe;
 
 import java.time.Clock;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.slf4j.Logger;
@@ -27,6 +30,16 @@ import io.github.michael1297.twinbybot.screen.Screen;
 public class FeedAdvisor {
 
     private static final Logger log = LoggerFactory.getLogger(FeedAdvisor.class);
+    /** A card still on screen this long after the phone swiped it did not go away. */
+    private static final long STUCK_MS = 20_000;
+    private static final int MAX_RETRIES = 2;
+
+    /**
+     * The swipe for a decision: when the phone performs it (sent plus the pause between actions), and how many times
+     * it was sent again.
+     */
+    private record Sent(long at, int retries) {
+    }
 
     private final ProfileExtractor extractor;
     private final ProfileRepository profiles;
@@ -34,6 +47,12 @@ public class FeedAdvisor {
     private final ProfileScorer scorer;
     private final PolicyEngine policy;
     private final Clock clock;
+    private final Map<Long, Sent> sent = Collections.synchronizedMap(new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<Long, Sent> eldest) {
+            return size() > 200;
+        }
+    });
 
     public FeedAdvisor(ProfileExtractor extractor, ProfileRepository profiles, DecisionRepository decisions,
             ProfileScorer scorer, PolicyEngine policy, Clock clock) {
@@ -68,18 +87,46 @@ public class FeedAdvisor {
         }
 
         String ref = "decision:" + decision.getId();
+        DeviceAction.Type gesture = decision.getVerdict() == Verdict.LIKE
+                ? DeviceAction.Type.SWIPE_RIGHT : DeviceAction.Type.SWIPE_LEFT;
         if (decision.isExecuted()) {
-            // Swipe already sent for this card; wait for the next one instead of swiping twice.
-            return List.of();
+            return screen.request().autoSwipe() ? retryIfStuck(profile, decision, gesture, ref) : List.of();
         }
         if (screen.request().autoSwipe() && policy.canAutoSwipe()) {
             decision.markExecuted();
             decisions.save(decision);
-            DeviceAction.Type gesture = decision.getVerdict() == Verdict.LIKE
-                    ? DeviceAction.Type.SWIPE_RIGHT : DeviceAction.Type.SWIPE_LEFT;
-            return List.of(DeviceAction.gesture(gesture, policy.nextActionDelayMs(), ref));
+            long delay = policy.nextActionDelayMs();
+            sent.put(decision.getId(), new Sent(clock.millis() + delay, 0));
+            return List.of(DeviceAction.gesture(gesture, delay, ref));
         }
         return List.of(DeviceAction.notify(ref, hintTitle(profile, decision), hintText(decision)));
+    }
+
+    /**
+     * The swipe for this card was sent, yet the card is still on screen: the gesture did not take (the card snapped
+     * back, the swipe landed on an ad card that was on top of it, a pop-up was in the way). After {@link #STUCK_MS}
+     * the same swipe is sent again, up to {@link #MAX_RETRIES} times; then the user is told.
+     */
+    private List<DeviceAction> retryIfStuck(Profile profile, Decision decision, DeviceAction.Type gesture,
+            String ref) {
+        long now = clock.millis();
+        // Swiped before a server restart: count from now.
+        Sent last = sent.computeIfAbsent(decision.getId(), id -> new Sent(now, 0));
+        if (now - last.at() < STUCK_MS) {
+            return List.of();
+        }
+        if (last.retries() >= MAX_RETRIES) {
+            return List.of(DeviceAction.notify(ref + ":stuck", "Свайп не срабатывает",
+                    "Анкета " + profile.getName() + " остаётся на экране после " + (MAX_RETRIES + 1)
+                            + " свайпов. Посмотрите, что мешает, и смахните её сами."));
+        }
+        int retry = last.retries() + 1;
+        long delay = policy.nextActionDelayMs();
+        sent.put(decision.getId(), new Sent(now + delay, retry));
+        log.info("{} is still on screen {} s after the swipe: swiping {} again (retry {} of {})", profile.getName(),
+                (now - last.at()) / 1000, gesture == DeviceAction.Type.SWIPE_RIGHT ? "right" : "left", retry,
+                MAX_RETRIES);
+        return List.of(DeviceAction.gesture(gesture, delay, ref + ":retry" + retry));
     }
 
     private static AiClient.Image screenshotOf(Screen screen) {

@@ -150,13 +150,11 @@ twinby:
     # that have a close button in the top-right corner, and which element closes an ad when the rules
     # find no cross (one cached request per screen)
     ai-check: true
-    # A feed ad without a close button the bot can find: swipe it away (true) or leave it and notify (false)
-    swipe-fallback: ${TWINBY_ADS_SWIPE_FALLBACK:false}
   popups:
-    # Twinby's pop-ups that block the feed until closed, by a phrase of their text (comma-separated).
-    # In auto-swipe mode the bot taps their "Не сейчас" / "Позже" / "Закрыть" / cross, then Back;
-    # in copilot mode it shows a hint.
-    titles: ${TWINBY_POPUP_TITLES:Дайте знать о себе}
+    # Twinby's pop-ups that block the feed until closed, by a phrase of their text (comma-separated;
+    # its words may come in any order). In auto-swipe mode the bot taps their "Не сейчас" / "Возможно, позже" /
+    # "Закрыть" / cross, then Back; in copilot mode it shows a hint.
+    titles: ${TWINBY_POPUP_TITLES:Дайте о себе знать}
   debug:
     # Save every observation to $TWINBY_HOME/dumps (last 100) to tune recognition; holds other people's data
     dump-screens: ${TWINBY_DUMP_SCREENS:false}

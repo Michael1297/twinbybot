@@ -18,7 +18,7 @@ public enum ScreenType {
     PAYWALL,
     /** Full-screen ad (ad SDK activity) or an ad card in the feed. */
     AD,
-    /** Twinby's own pop-up over the feed ("Дайте знать о себе") that blocks swipes until it is closed. */
+    /** Twinby's own pop-up over the feed ("Дайте о себе знать") that blocks swipes until it is closed. */
     POPUP,
     TECH_WORK,
     NO_CONNECTION,

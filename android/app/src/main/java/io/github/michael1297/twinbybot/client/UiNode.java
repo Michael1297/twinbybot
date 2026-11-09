@@ -19,16 +19,22 @@ public final class UiNode {
     final int depth;
     /** Placeholder of an input field ("Сообщение..."): Flutter exposes it as hint text, not as text. */
     final String hint;
+    /**
+     * Android resource id, e.g. "com.twinby:id/ad_feedback". Flutter's own widgets have none; native views inside
+     * Twinby's Flutter screen (the Yandex ad card in the feed) keep theirs.
+     */
+    final String viewId;
 
     public UiNode(String text, String contentDescription, String className, int left, int top, int right, int bottom,
             boolean clickable, boolean editable, boolean selected, int depth) {
         this(text, contentDescription, className, left, top, right, bottom, clickable, editable, selected, depth,
-                null);
+                null, null);
     }
 
     public UiNode(String text, String contentDescription, String className, int left, int top, int right, int bottom,
-            boolean clickable, boolean editable, boolean selected, int depth, String hint) {
+            boolean clickable, boolean editable, boolean selected, int depth, String hint, String viewId) {
         this.hint = hint;
+        this.viewId = viewId;
         this.text = text;
         this.contentDescription = contentDescription;
         this.className = className;
@@ -57,7 +63,8 @@ public final class UiNode {
                 .put("editable", editable)
                 .put("selected", selected)
                 .put("depth", depth)
-                .put("hint", orNull(hint));
+                .put("hint", orNull(hint))
+                .put("viewId", orNull(viewId));
     }
 
     private static Object orNull(String value) {

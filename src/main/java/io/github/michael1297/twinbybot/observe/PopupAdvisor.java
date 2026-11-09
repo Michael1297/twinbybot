@@ -2,11 +2,14 @@ package io.github.michael1297.twinbybot.observe;
 
 import java.time.Clock;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -20,10 +23,10 @@ import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.screen.Screen;
 
 /**
- * Twinby's own pop-ups over the feed ("Дайте знать о себе" and the like) block swipes until they are closed.
- * Known by their title ({@code twinby.popups.titles}); closed with their dismiss button ("Не сейчас", "Позже",
- * "Закрыть", a cross in the corner), and with Android's Back when that did not help. Never taps the pop-up's action
- * button. In copilot mode only a hint is shown.
+ * Twinby's own pop-ups over the feed ("Дайте о себе знать" and the like) block swipes until they are closed.
+ * Known by their title ({@code twinby.popups.titles}), its words in any order; closed with their dismiss button
+ * ("Не сейчас", "Возможно, позже", "Закрыть", a cross in the corner), and with Android's Back when that did not help.
+ * Never taps the pop-up's action button. In copilot mode only a hint is shown.
  */
 @Component
 public class PopupAdvisor {
@@ -39,11 +42,13 @@ public class PopupAdvisor {
      * on purpose: on such a pop-up they may well mean consent.
      */
     private static final List<Pattern> DISMISS = List.of(
-            Pattern.compile("^(не сейчас|позже|в другой раз|напомнить позже|нет,? спасибо|нет|not now|later|"
-                    + "maybe later|no,? thanks)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
-            Pattern.compile("^(закрыть|отмена|скрыть|close|cancel|[x×✕✖])$",
+            // Twinby 2.5.0 has "Не сейчас", "Позже", "Возможно, позже", "Приду позже", "Заполню позже".
+            Pattern.compile("^(не сейчас|(\\p{L}+,? )?позже|в другой раз|в следующий раз|не надо|нет,? спасибо|нет|"
+                    + "not now|(maybe )?later|no,? thanks)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
+            Pattern.compile("^(закрыть|отмена|скрыть|пропустить|close|cancel|skip|[x×✕✖])$",
                     Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE),
             Pattern.compile("^(понятно|got it)$", Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE));
+    private static final Pattern WORD = Pattern.compile("[\\p{L}\\d]+");
     /** Tries after which the user is told the pop-up does not close. */
     private static final int TRIES_BEFORE_NOTICE = 3;
     /** Same pop-up still there after this long: the previous try did not close it. */
@@ -52,6 +57,8 @@ public class PopupAdvisor {
     private final PolicyEngine policy;
     private final Clock clock;
     private final List<String> titles;
+    /** Each title's words, lower-case: a label holding all of them, in any order, carries the title. */
+    private final List<Set<String>> titleWords;
     /** First try per pop-up (by its text), to switch from its button to Back when the button did not close it. */
     private final Map<Integer, Long> firstTry = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -61,23 +68,37 @@ public class PopupAdvisor {
     };
 
     public PopupAdvisor(PolicyEngine policy, Clock clock,
-            @Value("${twinby.popups.titles:Дайте знать о себе}") String[] titles) {
+            @Value("${twinby.popups.titles:Дайте о себе знать}") String[] titles) {
         this.policy = policy;
         this.clock = clock;
         this.titles = Arrays.stream(titles).map(String::strip).filter(t -> !t.isEmpty()).toList();
+        this.titleWords = this.titles.stream().map(PopupAdvisor::words).toList();
     }
 
     public Optional<Popup> find(Screen screen) {
         List<UiNode> nodes = screen.nodes();
         for (int i = 0; i < nodes.size(); i++) {
-            String label = nodes.get(i).label().toLowerCase(Locale.ROOT);
-            for (String title : titles) {
-                if (label.contains(title.toLowerCase(Locale.ROOT))) {
-                    return Optional.of(container(screen, i, title));
+            Set<String> label = words(nodes.get(i).label());
+            for (int t = 0; t < titles.size(); t++) {
+                if (!titleWords.get(t).isEmpty() && label.containsAll(titleWords.get(t))) {
+                    return Optional.of(container(screen, i, titles.get(t)));
                 }
             }
         }
         return Optional.empty();
+    }
+
+    /**
+     * Lower-case words, "ё" read as "е". The title is known by its words, not the exact phrase: the same pop-up was
+     * described as "Дайте знать о себе", while Twinby 2.5.0 has "Дайте о себе знать".
+     */
+    static Set<String> words(String text) {
+        Set<String> words = new HashSet<>();
+        Matcher m = WORD.matcher(text.toLowerCase(Locale.ROOT).replace('ё', 'е'));
+        while (m.find()) {
+            words.add(m.group());
+        }
+        return words;
     }
 
     /** The closest ancestor that looks like a dialog or bottom sheet: wide, and not just a line of text. */
