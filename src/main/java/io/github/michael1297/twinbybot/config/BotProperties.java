@@ -29,7 +29,7 @@ public record BotProperties(
             @DefaultValue("75") int likeThreshold,
             @DefaultValue("18") int minAge,
             @DefaultValue("99") int maxAge,
-            @DefaultValue("classpath:stop-words.txt") Resource stopWords,
+            @DefaultValue("classpath:prompts/stop-words.txt") Resource stopWords,
             @DefaultValue("classpath:prompts/criteria.md") Resource criteria,
             @DefaultValue Filters filters) {
     }

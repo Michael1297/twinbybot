@@ -120,8 +120,8 @@ twinby:
     min-age: 18
     max-age: 99
     # File with words or phrases in the bio that skip a profile without asking the model, one per line ("#" starts
-    # a comment). The bundled one is src/main/resources/stop-words.txt; your own: file:/path/to/stop-words.txt
-    stop-words: ${TWINBY_STOP_WORDS:classpath:stop-words.txt}
+    # a comment). The bundled one is src/main/resources/prompts/stop-words.txt; your own: file:/path/to/stop-words.txt
+    stop-words: ${TWINBY_STOP_WORDS:classpath:prompts/stop-words.txt}
     # File with a free-form description of who you are looking for; goes into the scoring prompt.
     # The bundled one is src/main/resources/prompts/criteria.md; your own: file:/path/to/criteria.md
     criteria: ${TWINBY_CRITERIA:classpath:prompts/criteria.md}
