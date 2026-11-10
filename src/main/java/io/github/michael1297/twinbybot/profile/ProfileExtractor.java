@@ -149,7 +149,7 @@ public class ProfileExtractor {
      */
     private static int[] adCardBefore(Screen screen, int header) {
         Optional<AdCard> ad = AdCard.find(screen, OptionalInt.of(header));
-        if (ad.isEmpty() || ad.get().root() == ad.get().labelNode() || ad.get().labelNode() > header) {
+        if (ad.isEmpty() || ad.get().bounds() == null || ad.get().labelNode() > header) {
             return new int[] {0, 0};
         }
         int root = ad.get().root();

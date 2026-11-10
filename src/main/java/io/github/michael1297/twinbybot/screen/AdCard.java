@@ -33,10 +33,13 @@ public record AdCard(int labelNode, int root, UiNode.Bounds bounds) {
             if (Screen.linesOf(nodes.get(i)).stream().noneMatch(ScreenClassifier::isAdLabel)) {
                 continue;
             }
-            int root = profileHeader.isPresent()
-                    ? ownSubtree(screen, i, profileHeader.getAsInt())
+            // Twinby's feed card merges its text into the card node itself: "Реклама\nЗаберите бонус\n…\nerid: …" is
+            // the description of the card-sized node, which is then the ad's own container.
+            boolean cardItself = isLarge(screen, nodes.get(i).bounds());
+            int root = cardItself ? i
+                    : profileHeader.isPresent() ? ownSubtree(screen, i, profileHeader.getAsInt())
                     : closestLarge(screen, i);
-            UiNode.Bounds bounds = root == i ? null : nodes.get(root).bounds();
+            UiNode.Bounds bounds = root == i && !cardItself ? null : nodes.get(root).bounds();
             return Optional.of(new AdCard(i, root, bounds));
         }
         return Optional.empty();

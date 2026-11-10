@@ -2,6 +2,7 @@ package io.github.michael1297.twinbybot.screen;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.regex.Pattern;
 
@@ -101,11 +102,42 @@ public class ScreenClassifier {
         return hasLegalAdMarking(screen) && profileExtractor.headerNode(screen).isEmpty();
     }
 
+    /** Flutter's semantics identifier of the profile's feed card, reported as its resource id. */
+    private static final String PROFILE_CARD_ID = "profileFeed-ProfileCard";
+
     /**
-     * An ad card next to a profile on screen: the feed keeps the next card rendered under the current one, so either
-     * may be on top, and the tree's order does not tell which (Flutter orders nodes by position and paint order, the
-     * card underneath is painted first). Such a screen is a FEED screen: the profile is scored and swiped; when that
-     * swipe does not take, the ad was on top and is closed then (see ObserveService).
+     * Which of the feed's two stacked cards is on top when a profile card and an ad card are both on screen: true for
+     * the ad, false for the profile, empty when it cannot be told (an older client without resource ids, or cards
+     * that look alike). Real screen dumps (Twinby 2.5.0): the card on top is drawn full size and can be tapped, the
+     * one under it is inset by about 30 px on every side and cannot be tapped.
+     */
+    Optional<Boolean> adOnTop(Screen screen) {
+        List<UiNode> nodes = screen.nodes();
+        UiNode profile = nodes.stream().filter(n -> PROFILE_CARD_ID.equals(n.idName())).findFirst().orElse(null);
+        Optional<AdCard> ad = AdCard.find(screen, profileExtractor.headerNode(screen)).filter(a -> a.isCard(screen));
+        if (profile == null || profile.bounds() == null || ad.isEmpty()) {
+            return Optional.empty();
+        }
+        UiNode adNode = nodes.get(ad.get().root());
+        long adArea = area(ad.get().bounds());
+        long profileArea = area(profile.bounds());
+        if (adArea != profileArea) {
+            return Optional.of(adArea > profileArea);
+        }
+        if (adNode.clickable() != profile.clickable()) {
+            return Optional.of(adNode.clickable());
+        }
+        return Optional.empty();
+    }
+
+    private static long area(UiNode.Bounds b) {
+        return (long) Math.max(0, b.right() - b.left()) * Math.max(0, b.bottom() - b.top());
+    }
+
+    /**
+     * An ad card next to a profile on screen: the feed keeps the next card rendered under the current one. Which one is
+     * on top is told by {@link #adOnTop}; when it cannot be, the screen is a FEED screen: the profile is scored and
+     * swiped, and when that swipe does not take, the ad was on top and is closed then (see ObserveService).
      */
     public boolean hasAdCard(Screen screen) {
         return hasAdCard(screen, profileExtractor.headerNode(screen));
@@ -172,10 +204,11 @@ public class ScreenClassifier {
         if (markedAdOnTop(screen)) {
             return ScreenType.AD;
         }
-        // The feed's two stacked cards, a profile and an ad (maybe a Premium promo): the profile goes first.
+        // The feed's two stacked cards, a profile and an ad (maybe a Premium promo): the one on top, by its size; when
+        // that cannot be told, the profile goes first.
         boolean profile = profileExtractor.extract(screen).isPresent();
         if (profile && hasAdCard(screen)) {
-            return ScreenType.FEED;
+            return adOnTop(screen).orElse(false) ? ScreenType.AD : ScreenType.FEED;
         }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;
