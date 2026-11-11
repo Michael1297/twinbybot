@@ -2,7 +2,8 @@
 
 Сервер работает с моделью через [Spring AI](https://docs.spring.io/spring-ai/reference/) — это стандартный
 для Spring фреймворк над разными LLM. В сборку уже входят четыре провайдера (GigaChat — через стартер Сбера
-[spring-ai-gigachat](https://github.com/ai-forever/spring-ai-gigachat)); **отвечает один**, его выбирает
+[spring-ai-gigachat](https://github.com/ai-forever/spring-ai-gigachat)) и Cursor — через его SDK Bridge, см.
+[cursor.md](cursor.md); **отвечает один**, его выбирает
 переменная `AI_PROVIDER`. Переключение — смена переменных и перезапуск, пересборка не нужна.
 
 | `AI_PROVIDER` | Ключ | Модель (переменная, по умолчанию) | Картинки | Цена* |
@@ -11,6 +12,7 @@
 | `openai` (по умолчанию) | `OPENAI_API_KEY` | `OPENAI_MODEL`, `gpt-4o-mini` | да | дёшево |
 | `anthropic` | `ANTHROPIC_API_KEY` | `ANTHROPIC_MODEL`, `claude-opus-5-5` | да | `claude-haiku-5-5`: $0.10 / $0.50, `claude-sonnet-5-5`: $2 / $10, `claude-opus-5-5`: $4 / $20 за 1M токенов (вход / выход) |
 | `gigachat` | `GIGACHAT_API_KEY` | `GIGACHAT_MODEL`, `GigaChat-2` | не проверено | в рублях; для физлиц есть бесплатный лимит токенов, см. [GigaChat](#gigachat-сбер) |
+| `cursor` | `CURSOR_API_KEY` | `CURSOR_MODEL`, `composer-2` | не проверено | по плану Cursor; нужен SDK Bridge рядом с сервером, см. [cursor.md](cursor.md) |
 | `openai` + `OPENAI_BASE_URL` | ключ того сервиса | его имя модели | зависит | любой OpenAI-совместимый: OpenRouter, [BotHub](#bothub), Groq, Together, локальная Ollama … |
 
 \* Актуальные цены — на сайтах провайдеров. Для оценки анкеты и короткого черновика хватает самых дешёвых

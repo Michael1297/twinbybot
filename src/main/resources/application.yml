@@ -26,7 +26,7 @@ spring:
       connect-timeout: 10s
       read-timeout: 90s
 
-  # AI via Spring AI. AI_PROVIDER picks the one provider that answers: openai | anthropic | deepseek | gigachat.
+  # AI via Spring AI. AI_PROVIDER picks the one provider that answers: openai | anthropic | deepseek | gigachat | cursor.
   # Anything OpenAI-compatible (OpenRouter, Groq, Together, a local Ollama, ...) works through
   # AI_PROVIDER=openai with OPENAI_BASE_URL + OPENAI_API_KEY + OPENAI_MODEL of that service.
   # Unset keys stay "not-set" so the server starts and /api/v1/status shows aiConfigured=false.
@@ -88,6 +88,21 @@ spring:
         connect-timeout: 10s
         # The starter waits forever by default; the phone waits about this long
         read-timeout: 90s
+    # Cursor through its SDK Bridge (docs/cursor.md): the server starts the cursor-sdk-bridge executable and runs
+    # each request as a local agent without tools. Not a Spring AI starter; TwinbyBot's own ai.cursor package.
+    cursor:
+      api-key: ${CURSOR_API_KEY:not-set}
+      chat:
+        options:
+          # A model id of the account; the server logs the list when the bridge starts
+          model: ${CURSOR_MODEL:composer-2}
+      bridge:
+        # Path to the executable from the release archive, or its name on PATH
+        bin: ${CURSOR_SDK_BRIDGE_BIN:cursor-sdk-bridge}
+        # The agents' working folder (stays empty: they have no tools)
+        workspace: ${CURSOR_WORKSPACE:${TWINBY_HOME:${user.home}/twinby-bot}/cursor-workspace}
+      timeout: ${CURSOR_TIMEOUT:120s}
+      startup-timeout: 30s
 
 # Only for the jar; in Tomcat the port and HTTPS come from Tomcat's server.xml.
 server:
