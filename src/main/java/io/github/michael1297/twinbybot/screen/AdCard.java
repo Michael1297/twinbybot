@@ -4,13 +4,15 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.function.Predicate;
 
 import io.github.michael1297.twinbybot.device.UiNode;
 
 /**
- * An ad on screen found by its sponsored label ("Реклама"): the label's node and the container that holds the ad.
+ * An ad on screen found by its sponsored label ("Реклама"), or by its legal marking (erid, ИНН/ОГРН) when it has no
+ * label: that node and the container that holds the ad.
  *
- * @param labelNode index of the node with the label
+ * @param labelNode index of the node with the label or marking
  * @param root      index of the ad's container; equals {@code labelNode} when none was found
  * @param bounds    the container's bounds; null when there is none (the label's parent already holds the profile, or
  *                  a client that sends only text nodes)
@@ -28,9 +30,15 @@ public record AdCard(int labelNode, int root, UiNode.Bounds bounds) {
      *                      that holds neither the profile's header nor the tab bar.
      */
     public static Optional<AdCard> find(Screen screen, OptionalInt profileHeader) {
+        Optional<AdCard> labelled = find(screen, profileHeader, ScreenClassifier::isAdLabel);
+        // Twinby's own promos may carry only the legal marking: ".\nООО "ТВИНБИ"\nИНН …\nerid: …", no "Реклама".
+        return labelled.isPresent() ? labelled : find(screen, profileHeader, ScreenClassifier::isAdMarking);
+    }
+
+    private static Optional<AdCard> find(Screen screen, OptionalInt profileHeader, Predicate<String> mark) {
         List<UiNode> nodes = screen.nodes();
         for (int i = 0; i < nodes.size(); i++) {
-            if (Screen.linesOf(nodes.get(i)).stream().noneMatch(ScreenClassifier::isAdLabel)) {
+            if (Screen.linesOf(nodes.get(i)).stream().noneMatch(mark)) {
                 continue;
             }
             // Twinby's feed card merges its text into the card node itself: "Реклама\nЗаберите бонус\n…\nerid: …" is
