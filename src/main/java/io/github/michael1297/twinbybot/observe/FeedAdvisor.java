@@ -34,7 +34,9 @@ public class FeedAdvisor {
 
     /** A card still on screen this long after the phone swiped it did not go away. */
     private static final long STUCK_MS = 20_000;
+    /** Quick retries, {@link #STUCK_MS} apart; after them the user is told and retries slow down. */
     private static final int MAX_RETRIES = 2;
+    private static final long SLOW_RETRY_MS = 60_000;
     /** An unreadable feed card still on screen this long after its swipe is swiped again. */
     private static final long UNREADABLE_RETRY_MS = 30_000;
 
@@ -134,28 +136,31 @@ public class FeedAdvisor {
     /**
      * The swipe for this card was sent, yet the card is still on screen: the gesture did not take (the card snapped
      * back, the swipe landed on an ad card that was on top of it, a pop-up was in the way). After {@link #STUCK_MS}
-     * the same swipe is sent again, up to {@link #MAX_RETRIES} times; then the user is told.
+     * the same swipe is sent again; after {@link #MAX_RETRIES} quick retries the user is told once, and the swipe is
+     * still sent again every {@link #SLOW_RETRY_MS} while the card stays. Giving up for good left the bot standing on
+     * a profile whose swipes had all gone to an ad lying on top of it, once that ad was closed.
      */
     private List<DeviceAction> retryIfStuck(Profile profile, Decision decision, DeviceAction.Type gesture,
             String ref) {
         long now = clock.millis();
         // Swiped before a server restart: count from now.
         Sent last = sent.get(decision.getId(), id -> new Sent(now, 0));
-        if (now - last.at() < STUCK_MS) {
+        long wait = last.retries() < MAX_RETRIES ? STUCK_MS : SLOW_RETRY_MS;
+        if (now - last.at() < wait) {
             return List.of();
-        }
-        if (last.retries() >= MAX_RETRIES) {
-            return List.of(DeviceAction.notify(ref + ":stuck", "Свайп не срабатывает",
-                    "Анкета " + profile.getName() + " остаётся на экране после " + (MAX_RETRIES + 1)
-                            + " свайпов. Посмотрите, что мешает, и смахните её сами."));
         }
         int retry = last.retries() + 1;
         long delay = policy.nextActionDelayMs();
         sent.put(decision.getId(), new Sent(now + delay, retry));
-        log.info("{} is still on screen {} s after the swipe: swiping {} again (retry {} of {})", profile.getName(),
-                (now - last.at()) / 1000, gesture == DeviceAction.Type.SWIPE_RIGHT ? "right" : "left", retry,
-                MAX_RETRIES);
-        return List.of(DeviceAction.gesture(gesture, delay, ref + ":retry" + retry));
+        log.info("{} is still on screen {} s after the swipe: swiping {} again (retry {})", profile.getName(),
+                (now - last.at()) / 1000, gesture == DeviceAction.Type.SWIPE_RIGHT ? "right" : "left", retry);
+        DeviceAction swipe = DeviceAction.gesture(gesture, delay, ref + ":retry" + retry);
+        if (retry != MAX_RETRIES + 1) {
+            return List.of(swipe);
+        }
+        return List.of(swipe, DeviceAction.notify(ref + ":stuck", "Свайп не срабатывает",
+                "Анкета " + profile.getName() + " остаётся на экране после " + retry
+                        + " свайпов. Бот продолжает пробовать раз в минуту; посмотрите, что мешает."));
     }
 
     private static AiClient.Image screenshotOf(Screen screen) {
