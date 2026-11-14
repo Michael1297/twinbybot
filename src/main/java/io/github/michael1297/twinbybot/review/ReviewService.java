@@ -66,9 +66,9 @@ public class ReviewService {
     public Optional<ProfileView> profile(long id) {
         return profiles.findById(id).map(p -> {
             Conversation chat = conversations.findFirstByProfileIdOrderByLastSeenAtDesc(id).orElse(null);
-            // Profiles stored before the extractor dropped technical lines still have them.
+            // Profiles stored before the extractor read the compatibility button still hold its identifier.
             return new ProfileView(p.getId(), p.getName(), p.getAge(),
-                    ProfileExtractor.readableBio(p.getBio()),
+                    ProfileExtractor.readable(p.getBio()),
                     ProfileExtractor.readable(p.getRawText()), p.getFirstSeen(),
                     chat == null ? null : chat.getPeerName(), chat == null ? null : chat.getMatchedAt(),
                     decisions.findByProfileIdOrderByCreatedAtDesc(id).stream().map(d -> view(d, p)).toList());

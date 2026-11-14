@@ -8,7 +8,6 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import java.util.stream.Collectors;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -37,13 +36,9 @@ public class ProfileExtractor {
     private static final Pattern AGE_ONLY = Pattern.compile("^(\\d{2})\\s+(?:лет|год|года)$");
     private static final Pattern PERCENT = Pattern.compile("(\\d{1,3})\\s?%");
     /**
-     * Lines that Twinby's nodes report as text but no person wrote: Flutter semantics identifiers
-     * ({@code profileFeed-Button-Compatibility}, {@code navigationBar-Chat}) and long numeric ids at the top of a card.
-     * Only the profile's text drops them; the screen keeps them, they tell a feed card.
+     * The button with Twinby's compatibility percentage next to it; read as the word it stands for. The screen keeps
+     * the identifier (it tells a feed card), only the profile's text reads it.
      */
-    private static final Pattern TECHNICAL = Pattern.compile("^([a-z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)+|\\d{15,})$");
-
-    /** The button with Twinby's compatibility percentage next to it; read as the word it stands for. */
     static final String COMPATIBILITY_ID = "profileFeed-Button-Compatibility";
     static final String COMPATIBILITY = "Совместимость";
 
@@ -88,26 +83,18 @@ public class ProfileExtractor {
     }
 
     /**
-     * Card lines as a person reads them: the compatibility button's identifier becomes "Совместимость" (so the
-     * percentage next to it is found and shown), other technical lines are dropped.
+     * Card lines as a person reads them: the compatibility button's identifier becomes "Совместимость", so the
+     * percentage next to it is found and shown.
      */
     static List<String> readable(List<String> lines) {
         return lines.stream()
                 .map(line -> COMPATIBILITY_ID.equalsIgnoreCase(line.strip()) ? COMPATIBILITY : line)
-                .filter(line -> !TECHNICAL.matcher(line.strip()).matches())
                 .toList();
     }
 
-    /** {@link #readable(List)} for a stored card text: profiles saved before it still hold the identifiers. */
+    /** {@link #readable(List)} for a stored text: profiles saved before it still hold the identifier. */
     public static String readable(String text) {
         return text == null ? null : String.join("\n", readable(text.lines().toList()));
-    }
-
-    /** A stored bio without technical lines; such a bio holds the identifier alone, its percentage was left out. */
-    public static String readableBio(String bio) {
-        return bio == null ? null : bio.lines()
-                .filter(line -> !TECHNICAL.matcher(line.strip()).matches())
-                .collect(Collectors.joining("\n"));
     }
 
     /** Index of the node with the profile's "Name, age" (in the top profile card when cards are known), if any. */
