@@ -92,7 +92,7 @@ public class ProfileScorer {
         String system = Prompts.render("profile-scoring.md", Map.of("criteria", criteria));
         Answer answer;
         try {
-            answer = ai.complete(system, describe(card), images, Answer.class);
+            answer = ai.complete(system, describe(card, !images.isEmpty()), images, Answer.class);
         } catch (AiClient.AiRefusal e) {
             // The model's filter does not want to talk about this profile, and would say the same again on every
             // observation: skip it, so the feed moves on instead of asking forever.
@@ -141,8 +141,14 @@ public class ProfileScorer {
         return new ProfileScore(Verdict.SKIP, 0, List.of(reason), List.of(), Decision.Source.RULES);
     }
 
-    private static String describe(ProfileCard card) {
+    /**
+     * The profile as the model reads it. It also says whether a screenshot is attached: without one the model sees no
+     * photos at all and must not take that for a profile without photos.
+     */
+    private static String describe(ProfileCard card, boolean withScreenshot) {
         StringBuilder sb = new StringBuilder();
+        sb.append(withScreenshot ? "Скриншот карточки: приложен\n"
+                : "Скриншот карточки: не приложен — фото не видны, о них ничего не известно\n");
         sb.append("Имя: ").append(card.name()).append('\n');
         sb.append("Возраст: ").append(card.age() == null ? "не указан" : card.age()).append('\n');
         if (card.compatibility() != null) {
