@@ -104,6 +104,18 @@ spring:
       timeout: ${CURSOR_TIMEOUT:120s}
       startup-timeout: 30s
 
+# Spring Boot Actuator. Only /actuator/health is served over HTTP, without a token and without details
+# ({"status":"UP"}: database reachable, disk not full), for an uptime monitor. More endpoints would need their own
+# protection first: the server faces the internet.
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
 # Only for the jar; in Tomcat the port and HTTPS come from Tomcat's server.xml.
 server:
   port: ${PORT:8080}
