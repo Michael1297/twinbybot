@@ -26,7 +26,8 @@ Own code is for logic that is specific to this project.
 
 Keys that come from Twinby's screen (Flutter semantics identifiers such as `profileFeed-ProfileCard` or
 `profileFeed-Button-Compatibility`, resource ids, class names and other fixed labels the app reports) are compared
-with `equalsIgnoreCase`, not `equals`: the app may change their case between versions.
+with `equalsIgnoreCase`, not `equals`: the app may change their case between versions. Where such a key must be
+compared with `equals` after all, put a one-line comment next to it with the reason.
 
 ## Commit at the end of every task
 
