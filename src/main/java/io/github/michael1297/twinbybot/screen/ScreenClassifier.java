@@ -97,30 +97,37 @@ public class ScreenClassifier {
         return -1;
     }
 
-    /** A marked ad with no profile on screen: a promo, or an ad card alone. With a profile, see {@link #hasAdCard}. */
+    /**
+     * A marked ad with no profile on screen: a promo, or an ad card alone. With a profile, see {@link #adOnTop} and
+     * {@link #hasAdCard}. A profile card (by its id) counts even when its header cannot be read: a profile that hides
+     * its age is still a profile, and the marked ad is then the card under it.
+     */
     private boolean markedAdOnTop(Screen screen) {
-        return hasLegalAdMarking(screen) && profileExtractor.headerNode(screen).isEmpty();
+        return hasLegalAdMarking(screen) && profileExtractor.headerNode(screen).isEmpty()
+                && ProfileExtractor.topProfileCard(screen).isEmpty();
     }
-
-    /** Flutter's semantics identifier of the profile's feed card, reported as its resource id. */
-    private static final String PROFILE_CARD_ID = "profileFeed-ProfileCard";
 
     /**
      * Which of the feed's two stacked cards is on top when a profile card and an ad card are both on screen: true for
      * the ad, false for the profile, empty when it cannot be told (an older client without resource ids, or cards
      * that look alike). Real screen dumps (Twinby 2.5.0): the card on top is drawn full size and can be tapped, the
-     * one under it is inset by about 30 px on every side and cannot be tapped.
+     * one under it is inset by about 30 px on every side and cannot be tapped. Works whether or not the profile's
+     * "Name, age" can be read.
      */
     Optional<Boolean> adOnTop(Screen screen) {
         List<UiNode> nodes = screen.nodes();
-        UiNode profile = nodes.stream().filter(n -> PROFILE_CARD_ID.equals(n.idName())).findFirst().orElse(null);
-        Optional<AdCard> ad = AdCard.find(screen, profileExtractor.headerNode(screen)).filter(a -> a.isCard(screen));
-        if (profile == null || profile.bounds() == null || ad.isEmpty()) {
+        OptionalInt profileCard = ProfileExtractor.topProfileCard(screen);
+        if (profileCard.isEmpty()) {
             return Optional.empty();
         }
+        Optional<AdCard> ad = AdCard.find(screen, profileExtractor.headerNode(screen)).filter(a -> a.isCard(screen));
+        if (ad.isEmpty()) {
+            return Optional.empty();
+        }
+        UiNode profile = nodes.get(profileCard.getAsInt());
         UiNode adNode = nodes.get(ad.get().root());
-        long adArea = area(ad.get().bounds());
-        long profileArea = area(profile.bounds());
+        long adArea = ProfileExtractor.area(ad.get().bounds());
+        long profileArea = ProfileExtractor.area(profile.bounds());
         if (adArea != profileArea) {
             return Optional.of(adArea > profileArea);
         }
@@ -130,8 +137,12 @@ public class ScreenClassifier {
         return Optional.empty();
     }
 
-    private static long area(UiNode.Bounds b) {
-        return (long) Math.max(0, b.right() - b.left()) * Math.max(0, b.bottom() - b.top());
+    /**
+     * A profile card is the card on top: there is one (by its id) and no ad card above it. Its header may be unreadable
+     * (age hidden); such a card is skipped, never asked about as a possible ad.
+     */
+    public boolean profileCardOnTop(Screen screen) {
+        return ProfileExtractor.topProfileCard(screen).isPresent() && !adOnTop(screen).orElse(false);
     }
 
     /**
@@ -200,15 +211,20 @@ public class ScreenClassifier {
         if (screen.hasBottomInput() && profileExtractor.extract(screen).isEmpty()) {
             return ScreenType.CHAT;
         }
+        // The feed's two stacked cards, a profile and an ad (maybe a Premium promo): the one on top, by its size.
+        boolean profile = profileExtractor.extract(screen).isPresent();
+        Optional<Boolean> adTop = adOnTop(screen);
+        if (adTop.isPresent()) {
+            // A profile on top that cannot be read (age hidden) is UNKNOWN: the feed skips it.
+            return adTop.get() ? ScreenType.AD : profile ? ScreenType.FEED : ScreenType.UNKNOWN;
+        }
         // Before the paywall: a Premium promo with the legal ad marking is an ad, closed by its cross.
         if (markedAdOnTop(screen)) {
             return ScreenType.AD;
         }
-        // The feed's two stacked cards, a profile and an ad (maybe a Premium promo): the one on top, by its size; when
-        // that cannot be told, the profile goes first.
-        boolean profile = profileExtractor.extract(screen).isPresent();
+        // Which card is on top cannot be told (no card ids): the profile goes first.
         if (profile && hasAdCard(screen)) {
-            return adOnTop(screen).orElse(false) ? ScreenType.AD : ScreenType.FEED;
+            return ScreenType.FEED;
         }
         if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
             return ScreenType.PAYWALL;

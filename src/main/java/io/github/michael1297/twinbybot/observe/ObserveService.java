@@ -51,8 +51,9 @@ public class ObserveService {
         Screen screen = new Screen(request);
         ScreenType type = classifier.classify(screen);
         // Rules could not place the screen, but it has a close button where ads keep theirs: ask the model.
-        if (type == ScreenType.UNKNOWN && closesAds(request) && ads.findCloseButton(screen).isPresent()
-                && adDetector.isAd(screen)) {
+        // Not when a profile card is on top: that is a profile whose header cannot be read (age hidden), skipped below.
+        if (type == ScreenType.UNKNOWN && closesAds(request) && !classifier.profileCardOnTop(screen)
+                && ads.findCloseButton(screen).isPresent() && adDetector.isAd(screen)) {
             type = ScreenType.AD;
         }
         // Twinby's pop-up over the feed (or over an ad) blocks it until closed; limit and block screens still win,
@@ -84,8 +85,10 @@ public class ObserveService {
         // The mode this response is decided in, before a swipe below can use up the daily cap.
         String status = status(request);
         List<DeviceAction> actions = switch (type) {
-            // The profile's swipe did not take and an ad card is on screen: the ad was on top, close it first.
-            case FEED -> closesAds(request) && classifier.hasAdCard(screen) && feed.swipeDidNotTake(screen)
+            // The profile's swipe did not take and an ad card is on screen, with no way to tell the top card (an older
+            // client without card ids): the ad was on top, close it first.
+            case FEED -> closesAds(request) && classifier.hasAdCard(screen) && !classifier.profileCardOnTop(screen)
+                    && feed.swipeDidNotTake(screen)
                     ? ads.advise(screen, false)
                     : feed.advise(screen);
             case MATCH -> chat.onMatch(screen);

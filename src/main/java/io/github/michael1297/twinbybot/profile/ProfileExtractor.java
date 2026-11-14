@@ -48,12 +48,14 @@ public class ProfileExtractor {
     public Optional<ProfileCard> extract(Screen screen) {
         // Nodes holding an age: one per profile card on screen.
         List<Integer> anchors = new ArrayList<>();
-        Header header = header(screen.nodes(), anchors);
+        OptionalInt topCard = topProfileCard(screen);
+        Header header = header(screen, topCard, anchors);
         if (header == null) {
             return Optional.empty();
         }
 
-        List<String> cardLines = cardLines(screen, header, anchors);
+        List<String> cardLines = topCard.isPresent() ? subtreeLines(screen, topCard.getAsInt())
+                : cardLines(screen, header, anchors);
         List<String> headerLines = new ArrayList<>(header.lines());
         List<String> bioLines = new ArrayList<>();
         for (String line : cardLines) {
@@ -73,19 +75,52 @@ public class ProfileExtractor {
                 String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
     }
 
-    /**
-     * Index of the node with the first profile's "Name, age", if a profile is on screen. The top card comes first in
-     * the tree, which lets the classifier tell an ad card stacked on top of the feed from the profile under it.
-     */
+    /** Index of the node with the profile's "Name, age" (in the top profile card when cards are known), if any. */
     public OptionalInt headerNode(Screen screen) {
-        Header header = header(screen.nodes(), new ArrayList<>());
+        Header header = header(screen, topProfileCard(screen), new ArrayList<>());
         return header == null ? OptionalInt.empty() : OptionalInt.of(header.node());
     }
 
-    /** The first "Name, age" on screen; fills {@code anchors} with every node that holds an age. */
-    private Header header(List<UiNode> nodes, List<Integer> anchors) {
-        Header header = null;
+    /** Flutter's semantics identifier of a profile's feed card, reported as its resource id. */
+    public static final String PROFILE_CARD_ID = "profileFeed-ProfileCard";
+
+    /**
+     * The profile card on top, when the client reports resource ids: of the nodes {@value #PROFILE_CARD_ID} (the feed
+     * keeps the next card under the current one), the larger one, then the one that can be tapped. Real dumps: the top
+     * card is drawn full size and is clickable, the one under it is inset by about 30 px and is not.
+     */
+    public static OptionalInt topProfileCard(Screen screen) {
+        List<UiNode> nodes = screen.nodes();
+        int best = -1;
         for (int i = 0; i < nodes.size(); i++) {
+            UiNode node = nodes.get(i);
+            if (!PROFILE_CARD_ID.equals(node.idName()) || node.bounds() == null) {
+                continue;
+            }
+            if (best < 0 || area(node.bounds()) > area(nodes.get(best).bounds())
+                    || (area(node.bounds()) == area(nodes.get(best).bounds()) && node.clickable()
+                    && !nodes.get(best).clickable())) {
+                best = i;
+            }
+        }
+        return best < 0 ? OptionalInt.empty() : OptionalInt.of(best);
+    }
+
+    public static long area(UiNode.Bounds b) {
+        return (long) Math.max(0, b.right() - b.left()) * Math.max(0, b.bottom() - b.top());
+    }
+
+    /**
+     * The first "Name, age" on screen — inside the top profile card when there is one: a card whose age is hidden then
+     * has no header, rather than borrowing the one of the card under it. Fills {@code anchors} with every node that
+     * holds an age.
+     */
+    private Header header(Screen screen, OptionalInt topCard, List<Integer> anchors) {
+        List<UiNode> nodes = screen.nodes();
+        int from = topCard.orElse(0);
+        int to = topCard.isPresent() ? screen.subtreeEnd(topCard.getAsInt()) : nodes.size();
+        Header header = null;
+        for (int i = from; i < to; i++) {
             List<String> lines = Screen.linesOf(nodes.get(i));
             for (int k = 0; k < lines.size(); k++) {
                 String line = lines.get(k);
@@ -112,9 +147,18 @@ public class ProfileExtractor {
         return header;
     }
 
+    /** Text of the profile card's own subtree. */
+    private static List<String> subtreeLines(Screen screen, int card) {
+        List<String> lines = new ArrayList<>();
+        for (int i = card; i < screen.subtreeEnd(card); i++) {
+            lines.addAll(Screen.linesOf(screen.nodes().get(i)));
+        }
+        return lines;
+    }
+
     /**
-     * Text of the header's card. With the full tree: climb from the header while the parent's subtree still holds
-     * no other profile. Without it (older clients sent only text nodes): from the header to the next profile.
+     * Text of the header's card when the client reports no card ids. With the full tree: climb from the header while
+     * the parent's subtree still holds no other profile. Without it (older clients sent only text nodes): from the header to the next profile.
      */
     private static List<String> cardLines(Screen screen, Header header, List<Integer> anchors) {
         int from = header.node();
