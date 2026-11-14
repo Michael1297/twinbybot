@@ -139,7 +139,10 @@ Found by a node whose stems contain all stems of a configured title (`TWINBY_POP
   plus the AI pause reason on a second line (`ObserveService.status`).
 - `GET /api/v1/status`: pause, today's auto-likes vs cap, provider, model, chat model, whether a key is set, AI pause.
 - `GET /api/v1/stats`: totals, per-day series in the server's time zone, histogram of model scores (source `MODEL`).
-- `GET /api/v1/decisions`, `/drafts`: newest first, `limit` ≤ 500.
+- `GET /api/v1/decisions`, `/drafts`: newest first, `limit` ≤ 500; each decision carries its `profileId`.
+- `GET /api/v1/profiles/{id}`: the stored profile (name, age, bio, raw card text, first seen), its chat's peer and
+  match time if any, and every decision on it, newest first; 404 for an unknown id. The stats page opens it when a
+  row of "Последние решения" is clicked.
 
 ## Client-side rules that complete the logic
 

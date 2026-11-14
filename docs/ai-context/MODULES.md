@@ -91,7 +91,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 
 | Class | Purpose |
 |---|---|
-| `ReviewController` | `GET /decisions?limit`, `GET /drafts?limit`, `GET /status`, `POST /resume`; view records `DecisionView`, `DraftView`, `StatusView`. |
+| `ReviewController` | `GET /decisions?limit`, `GET /profiles/{id}`, `GET /drafts?limit`, `GET /status`, `POST /resume`; view records `DecisionView`, `ProfileView`, `DraftView`, `StatusView`. |
 | `StatsController` / `StatsService` | `GET /stats?days` → totals, per-day likes/skips/auto-swipes/matches/drafts, histogram of model scores; raw SQL through `JdbcClient`. |
 
 ### `config`, `util`, `text`, `notify`
@@ -122,7 +122,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | [prompts/chat-reader.md](../../src/main/resources/prompts/chat-reader.md) | `ChatReader` |
 | [prompts/ad-check.md](../../src/main/resources/prompts/ad-check.md) | `AdDetector` |
 | [prompts/ad-close.md](../../src/main/resources/prompts/ad-close.md) | `AdCloseFinder` |
-| [static/index.html](../../src/main/resources/static/index.html) | Stats page: calls `stats`, `status`, `decisions`, `drafts`, `resume` |
+| [static/index.html](../../src/main/resources/static/index.html) | Stats page: calls `stats`, `status`, `decisions`, `drafts`, `resume`; a decision row opens `profiles/{id}` in a dialog |
 
 ## Android client
 

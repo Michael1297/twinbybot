@@ -82,7 +82,7 @@ Base: `android/app/src/main/java/io/github/michael1297/twinbybot/client/`. Plain
 | War in an external Tomcat | `TwinbyBotApplication.configure` (`SpringBootServletInitializer`) |
 | Before the context starts | `LineEndingCleaner` (an `EnvironmentPostProcessor` from `spring.factories`) |
 | `POST /api/v1/observe` | `ObserveController.observe` → `ObserveService.observe` |
-| `GET /api/v1/status`, `POST /api/v1/resume`, `GET /api/v1/decisions`, `GET /api/v1/drafts` | `ReviewController` |
+| `GET /api/v1/status`, `POST /api/v1/resume`, `GET /api/v1/decisions`, `GET /api/v1/profiles/{id}`, `GET /api/v1/drafts` | `ReviewController` |
 | `GET /api/v1/stats` | `StatsController` → `StatsService.stats` |
 | `GET /` | `static/index.html` (calls the endpoints above with the token from `localStorage`) |
 | Android | `MainActivity` (launcher) and `ObserverService.onAccessibilityEvent` |

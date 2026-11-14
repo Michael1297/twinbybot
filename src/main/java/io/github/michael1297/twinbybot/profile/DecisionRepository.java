@@ -14,6 +14,8 @@ public interface DecisionRepository extends JpaRepository<Decision, Long> {
 
     long countByVerdictAndExecutedTrueAndCreatedAtAfter(Verdict verdict, Instant after);
 
+    List<Decision> findByProfileIdOrderByCreatedAtDesc(Long profileId);
+
     @Query("select d from Decision d join fetch d.profile order by d.createdAt desc")
     List<Decision> findRecent(Pageable pageable);
 }

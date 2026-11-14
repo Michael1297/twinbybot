@@ -112,6 +112,21 @@
   #login { max-width: 420px; margin: 60px auto; }
   #login input { width: 100%; margin: 8px 0 12px; }
   .error { color: var(--critical); font-size: 13px; }
+  tr.open { cursor: pointer; }
+  tr.open:hover td, tr.open:focus-visible td { background: var(--page); }
+  tr.open:focus-visible { outline: 2px solid var(--series-1); outline-offset: -2px; }
+  dialog#profile {
+    width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0;
+    background: var(--surface); color: var(--ink); border: 1px solid var(--border); border-radius: 12px;
+  }
+  dialog#profile::backdrop { background: rgba(0, 0, 0, 0.45); }
+  .dialog-head { display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 0; }
+  .dialog-head h2 { flex: 1 1 auto; font-size: 18px; margin: 0; }
+  .dialog-body { padding: 8px 16px 16px; }
+  .dialog-body h3 { font-size: 13px; color: var(--ink-2); margin: 16px 0 6px; }
+  .text { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .raw { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--ink-2);
+         background: var(--page); border-radius: 8px; padding: 10px; margin: 6px 0 0; }
 </style>
 </head>
 <body>
@@ -192,6 +207,14 @@
     </section>
     <div class="muted" id="generated" style="font-size:12px;margin-top:12px"></div>
   </div>
+
+  <dialog id="profile" aria-labelledby="profile-title">
+    <div class="dialog-head">
+      <h2 id="profile-title"></h2>
+      <button id="profile-close" aria-label="Закрыть">✕</button>
+    </div>
+    <div class="dialog-body" id="profile-body"></div>
+  </dialog>
 </main>
 
 <script>
@@ -335,6 +358,48 @@
       el('div', { class: 'note', text: note || '' }));
   }
 
+  const when = (iso) => new Date(iso).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const personName = (p) => (p.name || 'Без имени') + (p.age ? ', ' + p.age : '');
+  const verdictCell = (d) => el('td', { class: d.verdict === 'LIKE' ? 'like' : 'skip',
+    text: (d.verdict === 'LIKE' ? 'Лайк' : 'Пропуск') + (d.executed ? ' · авто' : '') });
+  const scoreCell = (d) => el('td', { class: 'num',
+    text: d.source === 'RULES' ? 'правило' : d.source === 'REFUSED' ? 'отказ ИИ' : d.score + '%' });
+  function whyCell(d) {
+    const why = el('td', { text: (d.reasons || '').split('\n').join('; ') });
+    if (d.redFlags) why.append(el('div', { class: 'flag', text: '⚠ ' + d.redFlags.split('\n').join('; ') }));
+    return why;
+  }
+
+  /** The stored profile behind a decision: its text as read off the card and every decision on it. */
+  async function openProfile(id) {
+    const dialog = $('profile'), body = $('profile-body');
+    $('profile-title').textContent = 'Анкета';
+    body.replaceChildren(el('div', { class: 'muted', text: 'Загрузка…' }));
+    if (!dialog.open) dialog.showModal();
+    let p;
+    try {
+      p = await api('profiles/' + id);
+    } catch (e) {
+      if (e.unauthorized) { dialog.close(); showLogin('Неверный токен'); return; }
+      body.replaceChildren(el('div', { class: 'error', text: 'Не удалось загрузить анкету: ' + e.message }));
+      return;
+    }
+    $('profile-title').textContent = personName(p);
+    const meta = ['Впервые в ленте ' + when(p.firstSeen)];
+    if (p.matchedAt) meta.push('пара с ' + when(p.matchedAt));
+    else if (p.peerName) meta.push('есть чат');
+    body.replaceChildren(el('div', { class: 'secondary', text: meta.join(' · ') }));
+    body.append(el('h3', { text: 'О себе' }),
+      p.bio ? el('div', { class: 'text', text: p.bio }) : el('div', { class: 'muted', text: 'Не указано' }));
+    const table = el('table', {}, el('tr', {}, el('th', { text: 'Когда' }), el('th', { text: 'Решение' }),
+      el('th', { class: 'num', text: 'Оценка' }), el('th', { text: 'Почему' })));
+    p.decisions.forEach((d) => table.append(el('tr', {}, el('td', { text: when(d.createdAt) }), verdictCell(d), scoreCell(d), whyCell(d))));
+    body.append(el('h3', { text: p.decisions.length > 1 ? 'Решения' : 'Решение' }), el('div', { class: 'scroll' }, table));
+    if (p.rawText) {
+      body.append(el('details', {}, el('summary', { text: 'Весь текст карточки' }), el('pre', { class: 'raw', text: p.rawText })));
+    }
+  }
+
   function render(stats, status, decisions, drafts) {
     const t = stats.totals;
     const decided = t.likes + t.skips;
@@ -393,14 +458,15 @@
       el('th', { class: 'num', text: 'Оценка' }), el('th', { text: 'Почему' })));
     if (!decisions.length) dt.append(el('tr', {}, el('td', { colspan: 5, class: 'muted', text: 'Пока нет решений' })));
     decisions.forEach((d) => {
-      const why = el('td', { text: (d.reasons || '').split('\n').join('; ') });
-      if (d.redFlags) why.append(el('div', { class: 'flag', text: '⚠ ' + d.redFlags.split('\n').join('; ') }));
-      dt.append(el('tr', {},
-        el('td', { text: new Date(d.createdAt).toLocaleString('ru-RU', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) }),
-        el('td', { text: d.name + (d.age ? ', ' + d.age : '') }),
-        el('td', { class: d.verdict === 'LIKE' ? 'like' : 'skip', text: (d.verdict === 'LIKE' ? 'Лайк' : 'Пропуск') + (d.executed ? ' · авто' : '') }),
-        el('td', { class: 'num', text: d.source === 'RULES' ? 'правило' : d.score + '%' }),
-        why));
+      const row = el('tr', { class: 'open', tabindex: '0', title: 'Открыть анкету' },
+        el('td', { text: when(d.createdAt) }),
+        el('td', { text: personName(d) }),
+        verdictCell(d), scoreCell(d), whyCell(d));
+      row.addEventListener('click', () => openProfile(d.profileId));
+      row.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openProfile(d.profileId); }
+      });
+      dt.append(row);
     });
 
     const dr = $('drafts');
@@ -445,6 +511,9 @@
   $('logout').addEventListener('click', () => { token = ''; storeToken(''); showLogin(''); });
   $('refresh').addEventListener('click', load);
   $('period').addEventListener('change', load);
+  $('profile-close').addEventListener('click', () => $('profile').close());
+  // A click on the backdrop lands on the dialog element itself, outside its content.
+  $('profile').addEventListener('click', (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
   $('resume').addEventListener('click', async () => { await api('resume', 'POST'); load(); });
 
   if (token) load(); else showLogin('');
