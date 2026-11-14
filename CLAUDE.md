@@ -22,6 +22,12 @@ Jackson, Guava, Lombok and the like), use it instead of writing your own helper.
 constructors that only assign fields, loggers) is generated with Lombok rather than written by hand. Add the dependency to `pom.xml` if needed.
 Own code is for logic that is specific to this project.
 
+## Compare the app's keys ignoring case
+
+Keys that come from Twinby's screen (Flutter semantics identifiers such as `profileFeed-ProfileCard` or
+`profileFeed-Button-Compatibility`, resource ids, class names and other fixed labels the app reports) are compared
+with `equalsIgnoreCase`, not `equals`: the app may change their case between versions.
+
 ## Commit at the end of every task
 
 When a task that changed files is finished, always commit without asking:
