@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import org.apache.commons.codec.digest.DigestUtils;
 import org.apache.commons.lang3.StringUtils;
@@ -35,6 +36,13 @@ public class ProfileExtractor {
             Pattern.compile("^(\\p{Lu}[\\p{L}\\- ]{0,30}?),?\\s+(\\d{2})(?:\\s+(?:лет|год|года))?$");
     private static final Pattern AGE_ONLY = Pattern.compile("^(\\d{2})\\s+(?:лет|год|года)$");
     private static final Pattern PERCENT = Pattern.compile("(\\d{1,3})\\s?%");
+    /**
+     * Lines that Twinby's nodes report as text but no person wrote: Flutter semantics identifiers
+     * ({@code profileFeed-Button-Compatibility}, {@code navigationBar-Chat}) and long numeric ids at the top of a card.
+     * Only the profile's text drops them; the screen keeps them, they tell a feed card.
+     */
+    private static final Pattern TECHNICAL = Pattern.compile("^([a-z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)+|\\d{15,})$");
+
     private static final Pattern NOISE = Pattern.compile(
             "^(\\d{1,3}\\s?%|\\d+([.,]\\d+)?\\s?км.*|\\d{1,2}:\\d{2}|\\d+/\\d+|[^\\p{L}\\d]+)$");
 
@@ -54,8 +62,10 @@ public class ProfileExtractor {
             return Optional.empty();
         }
 
-        List<String> cardLines = topCard.isPresent() ? subtreeLines(screen, topCard.getAsInt())
-                : cardLines(screen, header, anchors);
+        List<String> cardLines = (topCard.isPresent() ? subtreeLines(screen, topCard.getAsInt())
+                : cardLines(screen, header, anchors)).stream()
+                .filter(line -> !isTechnical(line))
+                .toList();
         List<String> headerLines = new ArrayList<>(header.lines());
         List<String> bioLines = new ArrayList<>();
         for (String line : cardLines) {
@@ -73,6 +83,15 @@ public class ProfileExtractor {
         }
         return Optional.of(new ProfileCard(header.name(), header.age(), bio, compatibility,
                 String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
+    }
+
+    public static boolean isTechnical(String line) {
+        return TECHNICAL.matcher(line.strip()).matches();
+    }
+
+    /** Text without its technical lines; for profiles stored before they were dropped. */
+    public static String withoutTechnicalLines(String text) {
+        return text == null ? null : text.lines().filter(line -> !isTechnical(line)).collect(Collectors.joining("\n"));
     }
 
     /** Index of the node with the profile's "Name, age" (in the top profile card when cards are known), if any. */

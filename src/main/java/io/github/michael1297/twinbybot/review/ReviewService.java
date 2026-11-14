@@ -17,6 +17,7 @@ import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.profile.Decision;
 import io.github.michael1297.twinbybot.profile.DecisionRepository;
 import io.github.michael1297.twinbybot.profile.Profile;
+import io.github.michael1297.twinbybot.profile.ProfileExtractor;
 import io.github.michael1297.twinbybot.profile.ProfileRepository;
 
 /** What the bot decided and drafted, and its state: for the web pages and the phone's status call. */
@@ -65,7 +66,10 @@ public class ReviewService {
     public Optional<ProfileView> profile(long id) {
         return profiles.findById(id).map(p -> {
             Conversation chat = conversations.findFirstByProfileIdOrderByLastSeenAtDesc(id).orElse(null);
-            return new ProfileView(p.getId(), p.getName(), p.getAge(), p.getBio(), p.getRawText(), p.getFirstSeen(),
+            // Profiles stored before the extractor dropped technical lines still have them.
+            return new ProfileView(p.getId(), p.getName(), p.getAge(),
+                    ProfileExtractor.withoutTechnicalLines(p.getBio()),
+                    ProfileExtractor.withoutTechnicalLines(p.getRawText()), p.getFirstSeen(),
                     chat == null ? null : chat.getPeerName(), chat == null ? null : chat.getMatchedAt(),
                     decisions.findByProfileIdOrderByCreatedAtDesc(id).stream().map(d -> view(d, p)).toList());
         });
