@@ -2,6 +2,14 @@
 
 This file is written in English only; any addition to it must be in English as well.
 
+## Project Context
+
+Before making significant changes:
+- Read docs/ai-context/PROJECT_MAP.md
+- Consult relevant architecture documentation.
+- Trace dependencies before modifying shared modules.
+- Keep documentation synchronized with significant architectural changes.
+
 ## No unit tests
 
 Do not write unit tests: new ones are not needed. Check changes by building and by running the server against
