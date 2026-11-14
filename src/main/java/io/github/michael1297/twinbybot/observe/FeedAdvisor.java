@@ -7,6 +7,7 @@ import java.util.Optional;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 
+import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
@@ -111,7 +112,7 @@ public class FeedAdvisor {
 
     /** Whether the screen shows a feed card: Twinby's buttons on it are named "profileFeed-…". */
     public static boolean isFeedCard(Screen screen) {
-        return screen.lines().stream().anyMatch(line -> line.startsWith("profileFeed-"));
+        return screen.lines().stream().anyMatch(line -> StringUtils.startsWithIgnoreCase(line, "profileFeed-"));
     }
 
     /**

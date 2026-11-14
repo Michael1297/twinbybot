@@ -297,6 +297,10 @@ public class AdAdvisor {
             "android.widget.ImageView", "android.widget.RadioButton", "android.widget.ScrollView",
             "android.widget.SeekBar", "android.widget.Switch");
 
+    private static boolean isFlutterClass(String className) {
+        return FLUTTER_CLASSES.stream().anyMatch(className::equalsIgnoreCase);
+    }
+
     /**
      * Whether the node is part of a native view embedded in the Flutter screen: it or an ancestor is a native view
      * (a class Flutter does not use, or a resource id, which Flutter nodes lack) that itself sits under a Flutter node
@@ -307,9 +311,9 @@ public class AdAdvisor {
         boolean nativeBelow = false;
         for (int i = index; i >= 0; i = screen.parentOf(i)) {
             UiNode node = screen.nodes().get(i);
-            if (node.viewId() != null || (node.className() != null && !FLUTTER_CLASSES.contains(node.className()))) {
+            if (node.viewId() != null || (node.className() != null && !isFlutterClass(node.className()))) {
                 nativeBelow = true;
-            } else if (nativeBelow && "android.view.View".equals(node.className())) {
+            } else if (nativeBelow && "android.view.View".equalsIgnoreCase(node.className())) {
                 return true;
             }
         }
@@ -346,7 +350,7 @@ public class AdAdvisor {
     }
 
     private static boolean isYandexFeedback(UiNode node) {
-        return YANDEX_FEEDBACK_ID.equals(node.idName());
+        return YANDEX_FEEDBACK_ID.equalsIgnoreCase(node.idName());
     }
 
     /** The ad by its own text, to know it again on the next observation. */

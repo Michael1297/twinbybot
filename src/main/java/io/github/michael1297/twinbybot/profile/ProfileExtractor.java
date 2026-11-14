@@ -116,7 +116,7 @@ public class ProfileExtractor {
         int best = -1;
         for (int i = 0; i < nodes.size(); i++) {
             UiNode node = nodes.get(i);
-            if (!PROFILE_CARD_ID.equals(node.idName()) || node.bounds() == null) {
+            if (!PROFILE_CARD_ID.equalsIgnoreCase(node.idName()) || node.bounds() == null) {
                 continue;
             }
             if (best < 0 || area(node.bounds()) > area(nodes.get(best).bounds())

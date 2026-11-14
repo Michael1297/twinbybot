@@ -118,7 +118,7 @@ public final class Screen {
     }
 
     public boolean isTwinby() {
-        return request.packageName() == null || TWINBY_PACKAGE.equals(request.packageName());
+        return request.packageName() == null || TWINBY_PACKAGE.equalsIgnoreCase(request.packageName());
     }
 
     public int width() {
