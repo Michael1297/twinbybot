@@ -29,7 +29,7 @@ public class ProfileScorer {
             @JsonPropertyDescription("LIKE or SKIP") String verdict,
             @JsonPropertyDescription("How well the profile matches the criteria, 0-100") int score,
             @JsonPropertyDescription("1-3 short reasons in Russian") List<String> reasons,
-            @JsonPropertyDescription("Signs of fake, spam, ads, minors, several cities, Dubai; empty if none")
+            @JsonPropertyDescription("Signs of fake, spam, ads, minors, two or more different cities (one city is fine), Dubai; empty if none")
             List<String> redFlags,
             @JsonPropertyDescription("Profile fields as stated on the card; unknown when the card does not say")
             Facts facts) {
