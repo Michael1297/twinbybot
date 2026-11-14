@@ -7,11 +7,11 @@ spring:
   config:
     import: optional:file:${TWINBY_HOME:${user.home}/twinby-bot}/application.yml
   datasource:
-    url: jdbc:sqlite:${TWINBY_DB:${TWINBY_HOME:${user.home}/twinby-bot}/twinby-bot.db}
-    driver-class-name: org.sqlite.JDBC
+    # The database file is TWINBY_DB, or twinby-bot.db in TWINBY_HOME (config/DataSourceConfig). Connections open in
+    # WAL mode with BEGIN IMMEDIATE transactions and a 10 s busy timeout (util/SqliteDatabase), so writers queue for
+    # the single write lock instead of failing with SQLITE_BUSY, and readers do not block them.
     hikari:
-      # SQLite allows a single writer; one connection avoids SQLITE_BUSY
-      maximum-pool-size: 1
+      maximum-pool-size: 4
   jpa:
     database-platform: org.hibernate.community.dialect.SQLiteDialect
     hibernate:

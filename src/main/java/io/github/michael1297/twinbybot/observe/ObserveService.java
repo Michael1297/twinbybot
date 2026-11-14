@@ -23,7 +23,6 @@ import io.github.michael1297.twinbybot.screen.ScreenType;
 /**
  * Entry point for every observation from the phone: classify the screen, stop on limits and blocks,
  * otherwise hand over to the feed or chat advisor.
- * Not transactional on purpose: AI calls take seconds and SQLite has a single connection.
  */
 @Service
 @Slf4j
