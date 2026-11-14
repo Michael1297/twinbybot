@@ -87,19 +87,24 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | `PolicyEngine` | `pauseFor(type)` (static table), `pause`, `resume`, `currentPause`, `limits`/`updateLimits`, `canAutoSwipe`, `autoLikesToday` (count of executed LIKE decisions since local midnight), `nextActionDelayMs` (random in limits). |
 | `AppStateStore` | `get`/`put`/`remove` on the `app_state` table through `JdbcClient`. |
 
-### `review` — read API
+### `review` — status API and web pages
 
 | Class | Purpose |
 |---|---|
-| `ReviewController` | `GET /decisions?limit`, `GET /profiles/{id}`, `GET /drafts?limit`, `GET /status`, `POST /resume`; view records `DecisionView`, `ProfileView`, `DraftView`, `StatusView`. |
-| `StatsController` / `StatsService` | `GET /stats?days` → totals, per-day likes/skips/auto-swipes/matches/drafts, histogram of model scores; raw SQL through `JdbcClient`. |
+| `ReviewController` | REST for the phone: `GET /api/v1/status`, `POST /api/v1/resume`. |
+| `ReviewService` | Recent decisions and drafts, one profile with its decisions and chat, status, resume; view records `DecisionView`, `ProfileView`, `DraftView`, `StatusView`. |
+| `WebController` | Thymeleaf pages: `GET /` (stats, `days` 1-90), `GET /profiles/{id}` (404 if unknown), `POST /resume`, `GET /login`. |
+| `StatsService` | Totals, per-day likes/skips/auto-swipes/matches/drafts, histogram of model scores; raw SQL through `JdbcClient`. |
+| `WebFormat` | Bean `fmt` for the templates: Russian dates in the server's zone, numbers, percentages, names. |
 
 ### `config`, `util`, `text`, `notify`
 
 | Class | Purpose |
 |---|---|
 | `BotProperties` | `@ConfigurationProperties("twinby")` record: `deviceToken`, `ai` (sendImages, chatModel), `scoring` (thresholds, stop words, criteria, `Filters`), `conversation` (persona, historyLimit). Other `twinby.*` keys (`chat.ai-reader`, `ads.ai-check`, `popups.titles`, `debug.dump-screens`) are read with `@Value`. |
-| `DeviceTokenInterceptor` | Auth interceptor + its own `WebMvcConfigurer` registration. |
+| `DeviceToken` | The validated `twinby.device-token`, compared in constant time. |
+| `DeviceTokenInterceptor` | `X-Device-Token` check on `/api/**` + its own `WebMvcConfigurer` registration. |
+| `SecurityConfig` | Spring Security: a stateless open chain for `/api/**` and `/actuator/**`, form login with the token, CSRF and remember-me for the pages. |
 | `DataSourceConfig` | Builds the Hikari `DataSource` over `SqlitePoolDataSource`. |
 | `LineEndingCleaner` | `EnvironmentPostProcessor` that strips `\r`/`\n` endings. |
 | `AnthropicOptionsFix` | `BeanPostProcessor` nulling Anthropic sampling options. |
@@ -122,7 +127,9 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | [prompts/chat-reader.md](../../src/main/resources/prompts/chat-reader.md) | `ChatReader` |
 | [prompts/ad-check.md](../../src/main/resources/prompts/ad-check.md) | `AdDetector` |
 | [prompts/ad-close.md](../../src/main/resources/prompts/ad-close.md) | `AdCloseFinder` |
-| [static/index.html](../../src/main/resources/static/index.html) | Stats page: calls `stats`, `status`, `decisions`, `drafts`, `resume`; a decision row opens `profiles/{id}` in a dialog |
+| [templates/dashboard.html](../../src/main/resources/templates/dashboard.html) | Stats page; a decision row links to `/profiles/{id}`; chart numbers inlined for `static/dashboard.js` |
+| [templates/profile.html](../../src/main/resources/templates/profile.html) | One stored profile: bio, decisions, the card's raw text |
+| [templates/login.html](../../src/main/resources/templates/login.html), [fragments.html](../../src/main/resources/templates/fragments.html) | Token login form; shared head, tile and decision cells |
 
 ## Android client
 

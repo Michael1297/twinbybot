@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('TwinbyBot · вход')}"></head>
+<body>
+<main>
+  <section class="card login">
+    <h2>TwinbyBot</h2>
+    <div class="secondary">Введите токен устройства — тот же, что в приложении на телефоне
+      (<code>TWINBY_DEVICE_TOKEN</code>). Браузер запомнит вход на 30 дней.</div>
+    <form method="post" th:action="@{/login}">
+      <input type="hidden" name="username" value="owner">
+      <input name="password" type="password" autocomplete="current-password" placeholder="токен" aria-label="Токен"
+             required autofocus>
+      <button type="submit">Войти</button>
+      <div class="error" th:if="${param.error != null}">Неверный токен</div>
+      <div class="notice" th:if="${param.logout != null}">Вы вышли</div>
+    </form>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title}">TwinbyBot</title>
+  <link rel="stylesheet" th:href="@{/app.css}">
+</head>
+<body>
+
+<!-- One number on the stats page -->
+<div th:fragment="tile(label, value, note)" class="card tile">
+  <div class="label" th:text="${label}"></div>
+  <div class="value" th:text="${value}"></div>
+  <div class="note" th:text="${note}"></div>
+</div>
+
+<!-- Cells of one decision: verdict, score, why -->
+<table>
+  <tr>
+    <td th:fragment="verdict(d)" th:class="${d.verdict == 'LIKE'} ? 'like' : 'skip'"
+        th:text="(${d.verdict == 'LIKE'} ? 'Лайк' : 'Пропуск') + (${d.executed} ? ' · авто' : '')"></td>
+    <td th:fragment="score(d)" class="num"
+        th:text="${d.source == 'RULES'} ? 'правило' : (${d.source == 'REFUSED'} ? 'отказ ИИ' : ${d.score} + '%')"></td>
+    <td th:fragment="why(d)"><th:block th:text="${@fmt.lines(d.reasons)}"></th:block><div class="flag"
+        th:unless="${#strings.isEmpty(d.redFlags)}" th:text="'⚠ ' + ${@fmt.lines(d.redFlags)}"></div></td>
+  </tr>
+</table>
+
+</body>
+</html>

@@ -12,12 +12,12 @@ Paths below are relative to `src/main/java/io/github/michael1297/twinbybot/` for
  │   ▲ gestures   │ a11y tree│ ───────────────────────► │ ObserveController                 │   HTTPS
  │   │            ▼          │                          │  └ ObserveService ── advisors ────┼──► LLM provider
  │ AutoSwipeService  ObserverService ◄──────────────────│      (rules, policy, ai.*)        │   (OpenAI-compatible,
- │ (optional)     (read-only)│   ObserveResponse:       │ ReviewController, StatsController │    Anthropic, DeepSeek,
+ │ (optional)     (read-only)│   ObserveResponse:       │ ReviewController, WebController   │    Anthropic, DeepSeek,
  │ ScreenshotService         │   screen, status,        │ SQLite (Hikari, WAL)              │    GigaChat, or Cursor
- │ (optional)                │   actions[]              │ static/index.html                 │    via a local bridge)
+ │ (optional)                │   actions[]              │ templates/*.html (Thymeleaf)      │    via a local bridge)
  └──────────────────────────┘                          └───────────────────────────────────┘
-                                                         ▲ GET / and /api/v1/{stats,status,...}
-                                                         │ Browser (stats page, token in localStorage)
+                                                         ▲ GET /, /profiles/{id}, /login (Spring Security form login)
+                                                         │ Browser (stats pages, session + remember-me cookie)
 ```
 
 The phone pushes; the server never calls the phone. Every observation is answered synchronously with the actions for
@@ -94,8 +94,8 @@ Details of each branch: [BUSINESS_LOGIC.md](BUSINESS_LOGIC.md).
 
 | Concern | How it is done |
 |---|---|
-| Authentication | Shared secret: `DeviceTokenInterceptor` on `/api/**`, header `X-Device-Token`, `MessageDigest.isEqual`. Start fails if `twinby.device-token` is shorter than 24 chars. `/` and static files are open. No users, roles or Spring Security. |
-| Validation | Bean Validation on `ObserveRequest` (`@NotBlank deviceId`, `@NotNull nodes`); limits clamped in `ReviewController` (≤500) and `StatsController` (1-90 days); `SwipeLimits.normalized`. |
+| Authentication | One shared secret (`DeviceToken`; start fails if `twinby.device-token` is shorter than 24 chars). Phone: `DeviceTokenInterceptor` on `/api/**`, header `X-Device-Token`, `MessageDigest.isEqual`. Web pages: Spring Security (`SecurityConfig`) form login at `/login` whose password is the same token (one in-memory user `owner`, SHA-256 compared in constant time), CSRF on forms, a 30-day remember-me cookie signed with a key derived from the token. `/api/**` and `/actuator/**` form a separate stateless chain without CSRF; only `/actuator/health` is exposed, without details. |
+| Validation | Bean Validation on `ObserveRequest` (`@NotBlank deviceId`, `@NotNull nodes`); the stats period clamped in `WebController` (1-90 days); `SwipeLimits.normalized`. |
 | Error handling | No `@ControllerAdvice`: unexpected exceptions get Spring Boot's default error response. LLM failures are `AiClient.AiException` / `AiRefusal`, caught in the advisors and turned into a `NOTIFY` action ("ИИ недоступен"), a `SKIP` decision with source `REFUSED`, or a fallback to rules. `AdDetector`/`AdCloseFinder` swallow failures and answer "no". |
 | Logging | SLF4J via Lombok `@Slf4j`, Spring Boot's default Logback. Decisions of ad/pop-up/feed logic are logged at INFO for tuning. `TomcatLogLevels` passes `logging.level.org.apache.coyote.http11.Http11Processor` to a standalone Tomcat's JULI. `LineEndingCleaner` logs names, never values, of cleaned env variables. |
 | Notifications | `Notifier` interface, only `LoggingNotifier` (WARN log); used for pauses, new matches, hand-offs. Phone notifications are `NOTIFY` actions. |

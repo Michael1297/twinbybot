@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('TwinbyBot · ' + ${@fmt.person(profile.name, profile.age)})}"></head>
+<body>
+<main class="narrow">
+  <a class="back" th:href="@{/}">← К статистике</a>
+  <header style="margin-top:8px">
+    <h1 th:text="${@fmt.person(profile.name, profile.age)}"></h1>
+  </header>
+  <div class="card">
+    <div class="secondary">
+      <th:block th:text="'Впервые в ленте ' + ${@fmt.when(profile.firstSeen)}"></th:block><th:block
+          th:if="${profile.matchedAt != null}" th:text="' · пара с ' + ${@fmt.when(profile.matchedAt)}"></th:block><th:block
+          th:if="${profile.matchedAt == null and profile.peerName != null}"> · есть чат</th:block>
+    </div>
+
+    <h3>О себе</h3>
+    <div class="text" th:if="${!#strings.isEmpty(profile.bio)}" th:text="${profile.bio}"></div>
+    <div class="muted" th:if="${#strings.isEmpty(profile.bio)}">Не указано</div>
+
+    <h3 th:text="${profile.decisions.size() > 1} ? 'Решения' : 'Решение'"></h3>
+    <div class="muted" th:if="${profile.decisions.isEmpty()}">Решений нет</div>
+    <div class="scroll" th:unless="${profile.decisions.isEmpty()}">
+      <table>
+        <tr><th>Когда</th><th>Решение</th><th class="num">Оценка</th><th>Почему</th></tr>
+        <tr th:each="d : ${profile.decisions}">
+          <td th:text="${@fmt.when(d.createdAt)}"></td>
+          <td th:replace="~{fragments :: verdict(${d})}"></td>
+          <td th:replace="~{fragments :: score(${d})}"></td>
+          <td th:replace="~{fragments :: why(${d})}"></td>
+        </tr>
+      </table>
+    </div>
+
+    <details th:if="${!#strings.isEmpty(profile.rawText)}">
+      <summary>Весь текст карточки</summary>
+      <pre class="raw" th:text="${profile.rawText}"></pre>
+    </details>
+  </div>
+</main>
+</body>
+</html>

@@ -69,15 +69,15 @@ Entity notes:
 | | `findFirstByNameOrderByFirstSeenDesc` | `ChatAdvisor.chat` (link a chat to a profile by name) |
 | `DecisionRepository` | `findFirstByProfileOrderByCreatedAtDesc` | `FeedAdvisor` |
 | | `countByVerdictAndExecutedTrueAndCreatedAtAfter` | `PolicyEngine.autoLikesToday` |
-| | `findRecent(Pageable)` (JPQL, `join fetch profile`) | `ChatAdvisor.onMatch` (last 50), `ReviewController.decisions` |
+| | `findRecent(Pageable)` (JPQL, `join fetch profile`) | `ChatAdvisor.onMatch` (last 50), `ReviewService.recentDecisions` |
 | `ConversationRepository` | `findByPeerName` | `ChatAdvisor` |
 | `ChatMessageRepository` | `findByConversationAndDirectionAndText` | `ChatAdvisor.chat` (dedupe) |
 | | `findLatest(conversation, Pageable)` (newest first) | `ChatAdvisor.history` (`historyLimit`, default 20) |
 | `DraftRepository` | `findFirstByConversationAndReplyToOrderByIdDesc` | `ChatAdvisor.chat` (one draft per incoming message) |
 | | `findFirstByConversationAndReplyToIsNullOrderByIdDesc` | opener lookup |
-| | `findRecent(Pageable)` (`join fetch conversation`) | `ReviewController.drafts` |
+| | `findRecent(Pageable)` (`join fetch conversation`) | `ReviewService.recentDrafts` |
 | `AppStateStore` | `select/insert … on conflict do update/delete` on `app_state` | `PolicyEngine` |
-| `StatsService` | raw `select count(*)`, per-day selects on `decision`, `conversation`, `draft`, `chat_message` | `/api/v1/stats` |
+| `StatsService` | raw `select count(*)`, per-day selects on `decision`, `conversation`, `draft`, `chat_message` | `WebController.dashboard` |
 
 ## Data rules worth knowing before a change
 

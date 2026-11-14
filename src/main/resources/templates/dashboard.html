@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('TwinbyBot · статистика')}"></head>
+<body>
+<main>
+  <header>
+    <h1>TwinbyBot · статистика</h1>
+    <span class="secondary" th:if="${status.aiConfigured}">ИИ: <th:block th:text="${status.aiProvider}"></th:block>
+      · <th:block th:text="${status.model}"></th:block><th:block
+        th:if="${status.chatModel != null and status.chatModel != status.model}"
+        th:text="' · чаты: ' + ${status.chatModel}"></th:block></span>
+    <span class="secondary" th:unless="${status.aiConfigured}"
+          th:text="|ИИ: ${status.aiProvider} — ключ не задан|"></span>
+    <form method="get" th:action="@{/}">
+      <select name="days" aria-label="Период" onchange="this.form.submit()">
+        <option th:each="p : ${periods}" th:value="${p}" th:text="|${p} дней|" th:selected="${p == days}"></option>
+      </select>
+      <noscript><button type="submit">Показать</button></noscript>
+    </form>
+    <a class="button" th:href="@{/(days=${days})}">Обновить</a>
+    <form method="post" th:action="@{/logout}">
+      <button type="submit" title="Выйти из этого браузера">Выйти</button>
+    </form>
+  </header>
+
+  <div class="banner" th:if="${status.pauseReason != null}">
+    <span>Бот на паузе: <th:block th:text="${status.pauseReason}"></th:block>
+      <th:block th:text="${status.pausedUntil != null} ? 'до ' + ${@fmt.dateTime(status.pausedUntil)} : '(до ручного снятия)'"></th:block></span>
+    <form method="post" th:action="@{/resume}">
+      <input type="hidden" name="days" th:value="${days}">
+      <button type="submit">Снять паузу</button>
+    </form>
+  </div>
+
+  <section class="grid tiles" th:with="t=${stats.totals}, decided=${stats.totals.likes + stats.totals.skips}">
+    <div th:replace="~{fragments :: tile('Анкет оценено', ${@fmt.number(t.profiles)},
+        ${t.ruleSkips > 0} ? ${@fmt.number(t.ruleSkips)} + ' отсеяно правилами' : '')}"></div>
+    <div th:replace="~{fragments :: tile('Лайков', ${@fmt.number(t.likes)}, ${@fmt.pct(t.likes, decided)} + ' от оценённых')}"></div>
+    <div th:replace="~{fragments :: tile('Пропусков', ${@fmt.number(t.skips)}, '')}"></div>
+    <div th:replace="~{fragments :: tile('Автосвайпов', ${@fmt.number(t.autoSwipes)}, '')}"></div>
+    <div th:replace="~{fragments :: tile('Пар', ${@fmt.number(t.matches)}, ${@fmt.pct(t.matches, t.likes)} + ' от лайков')}"></div>
+    <div th:replace="~{fragments :: tile('Черновиков', ${@fmt.number(t.drafts)},
+        ${t.handoffs > 0} ? ${@fmt.number(t.handoffs)} + ' — ответить самому' : '')}"></div>
+    <div th:replace="~{fragments :: tile('Сообщений', ${@fmt.number(t.messagesIn + t.messagesOut)},
+        ${@fmt.number(t.messagesIn)} + ' входящих')}"></div>
+    <div th:replace="~{fragments :: tile('Средняя оценка ИИ', ${@fmt.score(t.avgScore)}, '')}"></div>
+  </section>
+
+  <section class="grid charts">
+    <div class="card">
+      <h2>Лайки и пропуски по дням</h2>
+      <div class="legend">
+        <span><span class="swatch" style="background:var(--series-1)"></span>Лайки</span>
+        <span><span class="swatch" style="background:var(--series-2)"></span>Пропуски</span>
+      </div>
+      <div class="chart" id="daily"></div>
+      <details>
+        <summary>Таблица по дням</summary>
+        <div class="scroll">
+          <table>
+            <tr><th>День</th><th class="num">Лайки</th><th class="num">Пропуски</th><th class="num">Автосвайпы</th>
+              <th class="num">Пары</th><th class="num">Черновики</th></tr>
+            <tr th:each="d : ${daysNewestFirst}">
+              <td th:text="${@fmt.longDate(d.date)}"></td>
+              <td class="num" th:text="${@fmt.number(d.likes)}"></td>
+              <td class="num" th:text="${@fmt.number(d.skips)}"></td>
+              <td class="num" th:text="${@fmt.number(d.autoSwipes)}"></td>
+              <td class="num" th:text="${@fmt.number(d.matches)}"></td>
+              <td class="num" th:text="${@fmt.number(d.drafts)}"></td>
+            </tr>
+          </table>
+        </div>
+      </details>
+    </div>
+    <div class="grid" style="gap:12px">
+      <div class="card">
+        <h2>Сегодня</h2>
+        <div th:text="|Лайков ${today.likes}, пропусков ${today.skips}, пар ${today.matches}, черновиков ${today.drafts}|"></div>
+        <div class="secondary" style="margin-top:8px"
+             th:text="|Автолайки: ${stats.autoLikesToday} из ${stats.maxAutoLikesPerDay} в день|"></div>
+        <div class="meter"><div th:style="|width: ${@fmt.share(stats.autoLikesToday, stats.maxAutoLikesPerDay)}%|"></div></div>
+      </div>
+      <div class="card">
+        <h2>Новые пары по дням</h2>
+        <div class="chart" id="matches"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid charts">
+    <div class="card">
+      <h2>Последние решения</h2>
+      <div class="scroll">
+        <table>
+          <tr><th>Когда</th><th>Анкета</th><th>Решение</th><th class="num">Оценка</th><th>Почему</th></tr>
+          <tr th:if="${decisions.isEmpty()}"><td colspan="5" class="muted">Пока нет решений</td></tr>
+          <tr th:each="d : ${decisions}" th:attr="data-href=@{/profiles/{id}(id=${d.profileId})}" title="Открыть анкету">
+            <td th:text="${@fmt.when(d.createdAt)}"></td>
+            <td><a th:href="@{/profiles/{id}(id=${d.profileId})}" th:text="${@fmt.person(d.name, d.age)}"></a></td>
+            <td th:replace="~{fragments :: verdict(${d})}"></td>
+            <td th:replace="~{fragments :: score(${d})}"></td>
+            <td th:replace="~{fragments :: why(${d})}"></td>
+          </tr>
+        </table>
+      </div>
+    </div>
+    <div class="grid" style="gap:12px">
+      <div class="card">
+        <h2>Оценки ИИ</h2>
+        <div class="chart" id="histogram"></div>
+        <div class="muted" style="font-size:12px;margin-top:6px">Сколько анкет получили оценку в каждом диапазоне</div>
+      </div>
+      <div class="card">
+        <h2>Последние черновики</h2>
+        <div class="muted" th:if="${drafts.isEmpty()}">Пока нет черновиков</div>
+        <div class="draft" th:each="d : ${drafts}">
+          <div class="meta" th:text="|${d.peerName} · ${@fmt.when(d.createdAt)}|"></div>
+          <div th:text="${d.text}"></div>
+          <div class="flag" style="font-size:12px" th:if="${d.handoff}"
+               th:text="'✋ Ответить самому: ' + ${d.handoffReason ?: ''}"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="muted footer"
+       th:text="|Обновлено ${@fmt.time(stats.generatedAt)} · часовой пояс сервера ${stats.zone}|"></div>
+</main>
+<script th:inline="javascript">
+  window.chartData = /*[[${chart}]]*/ null;
+</script>
+<script th:src="@{/dashboard.js}"></script>
+</body>
+</html>

@@ -26,7 +26,8 @@ This folder is the AI context; start here, then go to the document for the area 
 | [src/main/resources/application.yml](../../src/main/resources/application.yml) | All server settings and their env variables |
 | [src/main/resources/schema.sql](../../src/main/resources/schema.sql) | Database schema, run on every start |
 | [src/main/resources/prompts/](../../src/main/resources/prompts/) | LLM prompt templates and the default criteria, persona, stop words |
-| [src/main/resources/static/index.html](../../src/main/resources/static/index.html) | Stats web page served at `/` |
+| [src/main/resources/templates/](../../src/main/resources/templates/) | Thymeleaf web pages: `dashboard` (stats at `/`), `profile`, `login`, shared `fragments` |
+| [src/main/resources/static/](../../src/main/resources/static/) | `app.css` for the pages, `dashboard.js` that draws the bar charts |
 | [src/main/resources/META-INF/spring.factories](../../src/main/resources/META-INF/spring.factories) | Registers `LineEndingCleaner` |
 | [src/main/resources/certs/russian_trusted_root_ca.crt](../../src/main/resources/certs/russian_trusted_root_ca.crt) | CA certificate for GigaChat |
 | `src/test/java/...` | Empty folders: the server has no tests |
@@ -50,8 +51,8 @@ Base: `src/main/java/io/github/michael1297/twinbybot/`.
 | `ai` | Everything that calls the LLM | [AiClient](../../src/main/java/io/github/michael1297/twinbybot/ai/AiClient.java), [ProfileScorer](../../src/main/java/io/github/michael1297/twinbybot/ai/ProfileScorer.java), [ProfileFilters](../../src/main/java/io/github/michael1297/twinbybot/ai/ProfileFilters.java), [ConversationAgent](../../src/main/java/io/github/michael1297/twinbybot/ai/ConversationAgent.java), [ChatReader](../../src/main/java/io/github/michael1297/twinbybot/ai/ChatReader.java), [AdDetector](../../src/main/java/io/github/michael1297/twinbybot/ai/AdDetector.java), [AdCloseFinder](../../src/main/java/io/github/michael1297/twinbybot/ai/AdCloseFinder.java), [Prompts](../../src/main/java/io/github/michael1297/twinbybot/ai/Prompts.java) |
 | `ai.cursor` | Cursor as a Spring AI `ChatModel` through a local bridge process | [CursorConfig](../../src/main/java/io/github/michael1297/twinbybot/ai/cursor/CursorConfig.java), [CursorChatModel](../../src/main/java/io/github/michael1297/twinbybot/ai/cursor/CursorChatModel.java), [CursorBridge](../../src/main/java/io/github/michael1297/twinbybot/ai/cursor/CursorBridge.java), [CursorProperties](../../src/main/java/io/github/michael1297/twinbybot/ai/cursor/CursorProperties.java) |
 | `policy` | Pauses, daily like cap, gesture delays; key-value state | [PolicyEngine](../../src/main/java/io/github/michael1297/twinbybot/policy/PolicyEngine.java), [AppStateStore](../../src/main/java/io/github/michael1297/twinbybot/policy/AppStateStore.java) |
-| `review` | Read-only REST for status, history, stats; resume | [ReviewController](../../src/main/java/io/github/michael1297/twinbybot/review/ReviewController.java), [StatsController](../../src/main/java/io/github/michael1297/twinbybot/review/StatsController.java), [StatsService](../../src/main/java/io/github/michael1297/twinbybot/review/StatsService.java) |
-| `config` | Settings, auth, data source, environment fixes | [BotProperties](../../src/main/java/io/github/michael1297/twinbybot/config/BotProperties.java), [DeviceTokenInterceptor](../../src/main/java/io/github/michael1297/twinbybot/config/DeviceTokenInterceptor.java), [DataSourceConfig](../../src/main/java/io/github/michael1297/twinbybot/config/DataSourceConfig.java), [LineEndingCleaner](../../src/main/java/io/github/michael1297/twinbybot/config/LineEndingCleaner.java), [AnthropicOptionsFix](../../src/main/java/io/github/michael1297/twinbybot/config/AnthropicOptionsFix.java), [TomcatLogLevels](../../src/main/java/io/github/michael1297/twinbybot/config/TomcatLogLevels.java), [ClockConfig](../../src/main/java/io/github/michael1297/twinbybot/config/ClockConfig.java) |
+| `review` | Status and resume for the phone; the web pages with stats, history and profiles | [ReviewController](../../src/main/java/io/github/michael1297/twinbybot/review/ReviewController.java), [WebController](../../src/main/java/io/github/michael1297/twinbybot/review/WebController.java), [ReviewService](../../src/main/java/io/github/michael1297/twinbybot/review/ReviewService.java), [StatsService](../../src/main/java/io/github/michael1297/twinbybot/review/StatsService.java), [WebFormat](../../src/main/java/io/github/michael1297/twinbybot/review/WebFormat.java) |
+| `config` | Settings, auth, data source, environment fixes | [BotProperties](../../src/main/java/io/github/michael1297/twinbybot/config/BotProperties.java), [DeviceToken](../../src/main/java/io/github/michael1297/twinbybot/config/DeviceToken.java), [DeviceTokenInterceptor](../../src/main/java/io/github/michael1297/twinbybot/config/DeviceTokenInterceptor.java), [SecurityConfig](../../src/main/java/io/github/michael1297/twinbybot/config/SecurityConfig.java), [DataSourceConfig](../../src/main/java/io/github/michael1297/twinbybot/config/DataSourceConfig.java), [LineEndingCleaner](../../src/main/java/io/github/michael1297/twinbybot/config/LineEndingCleaner.java), [AnthropicOptionsFix](../../src/main/java/io/github/michael1297/twinbybot/config/AnthropicOptionsFix.java), [TomcatLogLevels](../../src/main/java/io/github/michael1297/twinbybot/config/TomcatLogLevels.java), [ClockConfig](../../src/main/java/io/github/michael1297/twinbybot/config/ClockConfig.java) |
 | `util` | SQLite connection settings and pool adapter | [SqliteDatabase](../../src/main/java/io/github/michael1297/twinbybot/util/SqliteDatabase.java), [SqlitePoolDataSource](../../src/main/java/io/github/michael1297/twinbybot/util/SqlitePoolDataSource.java) |
 | `text` | Russian word stems (Lucene Snowball) | [Stems](../../src/main/java/io/github/michael1297/twinbybot/text/Stems.java) |
 | `notify` | Out-of-band messages; today only a log line | [Notifier](../../src/main/java/io/github/michael1297/twinbybot/notify/Notifier.java), [LoggingNotifier](../../src/main/java/io/github/michael1297/twinbybot/notify/LoggingNotifier.java) |
@@ -82,9 +83,12 @@ Base: `android/app/src/main/java/io/github/michael1297/twinbybot/client/`. Plain
 | War in an external Tomcat | `TwinbyBotApplication.configure` (`SpringBootServletInitializer`) |
 | Before the context starts | `LineEndingCleaner` (an `EnvironmentPostProcessor` from `spring.factories`) |
 | `POST /api/v1/observe` | `ObserveController.observe` → `ObserveService.observe` |
-| `GET /api/v1/status`, `POST /api/v1/resume`, `GET /api/v1/decisions`, `GET /api/v1/profiles/{id}`, `GET /api/v1/drafts` | `ReviewController` |
-| `GET /api/v1/stats` | `StatsController` → `StatsService.stats` |
-| `GET /` | `static/index.html` (calls the endpoints above with the token from `localStorage`) |
+| `GET /api/v1/status`, `POST /api/v1/resume` | `ReviewController` → `ReviewService` |
+| `GET /?days=14` | `WebController.dashboard` → `StatsService.stats`, `ReviewService` → `templates/dashboard.html` |
+| `GET /profiles/{id}` | `WebController.profile` → `ReviewService.profile` → `templates/profile.html` |
+| `POST /resume` (web) | `WebController.resume`, back to `/` |
+| `GET /login`, `POST /login`, `POST /logout` | `WebController.login` (page); the POSTs are Spring Security (`SecurityConfig`) |
+| `GET /actuator/health` | Spring Boot Actuator, no token |
 | Android | `MainActivity` (launcher) and `ObserverService.onAccessibilityEvent` |
 
 ## Where to change what
@@ -105,7 +109,6 @@ Base: `android/app/src/main/java/io/github/michael1297/twinbybot/client/`. Plain
 Collected from the other documents; each one lists its own in detail.
 
 - Not read line by line: the private helpers of `AdAdvisor` (area and close-button search, lines 261-644),
-  `CursorBridge` / `CursorChatModel` beyond their structure and javadoc, the JavaScript of `static/index.html` beyond
-  its API calls, the prompt texts, the Python recon scripts beyond their headers.
+  `CursorBridge` / `CursorChatModel` beyond their structure and javadoc, the chart drawing in `static/dashboard.js`, the prompt texts, the Python recon scripts beyond their headers.
 - Not run: nothing was built or started while writing these documents; behaviour is described from the code.
 - The server has no tests; the client has one, `android/app/src/test/.../ProtocolTest.java`.

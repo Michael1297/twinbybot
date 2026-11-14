@@ -5,7 +5,10 @@
 | Dependency | Version | Used in |
 |---|---|---|
 | `spring-boot-starter-parent` | 3.5.13 | Manages most versions below |
-| `spring-boot-starter-web` (+ `-tomcat` as `provided`) | Boot | Controllers, interceptor, static page; war deploy |
+| `spring-boot-starter-web` (+ `-tomcat` as `provided`) | Boot | Controllers, interceptor, static files; war deploy |
+| `spring-boot-starter-thymeleaf` | Boot | Web pages in `templates/` (`review.WebController`) |
+| `spring-boot-starter-security` | Boot | `config.SecurityConfig`: form login with the device token, CSRF, remember-me for the web pages |
+| `spring-boot-starter-actuator` | Boot | `/actuator/health` (database and disk) for monitoring; the other endpoints are not exposed |
 | `spring-boot-starter-data-jpa` | Boot | Entities and repositories in `profile`, `chat`; `JdbcClient` in `policy.AppStateStore`, `review.StatsService`; Hikari in `config.DataSourceConfig` |
 | `spring-boot-starter-validation` | Boot | `@Valid ObserveRequest` |
 | `org.xerial:sqlite-jdbc` | 3.46.1.0 | `util.SqliteDatabase`, `util.SqlitePoolDataSource` |
@@ -84,9 +87,12 @@ ObserveService ─► ScreenClassifier ─► ProfileExtractor
                ─► ScreenDumper ─► ObjectMapper
                ─► Notifier (LoggingNotifier), AiClient
 AiClient ─► ChatModel (from the active starter or CursorConfig), Environment, Clock
-ReviewController ─► DecisionRepository, DraftRepository, PolicyEngine, AiClient
-StatsController ─► StatsService ─► JdbcClient, PolicyEngine, Clock
-DeviceTokenInterceptor ─► BotProperties
+ReviewController ─► ReviewService ─► DecisionRepository, DraftRepository, ProfileRepository,
+                                       ConversationRepository, PolicyEngine, AiClient
+WebController ─► ReviewService, StatsService ─► JdbcClient, PolicyEngine, Clock
+WebFormat ("fmt", used by the templates) ─► Clock
+DeviceTokenInterceptor ─► DeviceToken ─► BotProperties
+SecurityConfig ─► DeviceToken
 DataSourceConfig ─► Environment (TWINBY_HOME, TWINBY_DB, spring.datasource.hikari)
 ```
 

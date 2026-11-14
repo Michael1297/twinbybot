@@ -138,11 +138,11 @@ Found by a node whose stems contain all stems of a configured title (`TWINBY_POP
 - Status line for the phone: `paused: <reason> …`, `copilot`, `auto-like`, or `auto-like: дневной лимит N исчерпан…`,
   plus the AI pause reason on a second line (`ObserveService.status`).
 - `GET /api/v1/status`: pause, today's auto-likes vs cap, provider, model, chat model, whether a key is set, AI pause.
-- `GET /api/v1/stats`: totals, per-day series in the server's time zone, histogram of model scores (source `MODEL`).
-- `GET /api/v1/decisions`, `/drafts`: newest first, `limit` ≤ 500; each decision carries its `profileId`.
-- `GET /api/v1/profiles/{id}`: the stored profile (name, age, bio, raw card text, first seen), its chat's peer and
-  match time if any, and every decision on it, newest first; 404 for an unknown id. The stats page opens it when a
-  row of "Последние решения" is clicked.
+- Web page `/` (Thymeleaf, behind the token login): totals, per-day series in the server's time zone for 7/14/30/90
+  days, histogram of model scores (source `MODEL`), the 20 latest decisions and 8 latest drafts, the pause banner
+  with "Снять паузу"; reloads itself once a minute while visible.
+- `/profiles/{id}`: the stored profile (name, age, bio, raw card text, first seen), its chat's peer and match time if
+  any, and every decision on it, newest first; 404 for an unknown id. A row of "Последние решения" links to it.
 
 ## Client-side rules that complete the logic
 
