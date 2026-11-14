@@ -146,7 +146,9 @@ public class ProfileScorer {
         sb.append("Имя: ").append(card.name()).append('\n');
         sb.append("Возраст: ").append(card.age() == null ? "не указан" : card.age()).append('\n');
         if (card.compatibility() != null) {
-            sb.append("Совместимость по Twinby: ").append(card.compatibility()).append("%\n");
+            // Twinby's own percentage; the prompt tells the model it is a weak hint, not the user's criteria.
+            sb.append("Совместимость по мнению Twinby (не критерий пользователя): ")
+                    .append(card.compatibility()).append("%\n");
         }
         sb.append("Анкета:\n").append(card.bio().isBlank() ? "(пусто)" : card.bio());
         return sb.toString();

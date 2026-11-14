@@ -42,7 +42,7 @@ Server base: `src/main/java/io/github/michael1297/twinbybot/`. Client base:
 
 | Class | Purpose |
 |---|---|
-| `ProfileExtractor` | `extract(screen)` → `ProfileCard` (name, age, bio, Twinby compatibility %, raw text, fingerprint). Finds the "Name, age" header, restricts text to the top card (`topProfileCard` by `profileFeed-ProfileCard` id, larger/clickable wins) or climbs the tree, and cuts out ad cards. `fingerprint` = SHA-256 of name, age, first 300 chars of normalised bio. Also `headerNode`, `area`. |
+| `ProfileExtractor` | `extract(screen)` → `ProfileCard` (name, age, bio, Twinby compatibility %, raw text, fingerprint). Finds the "Name, age" header, restricts text to the top card (`topProfileCard` by `profileFeed-ProfileCard` id, larger/clickable wins) or climbs the tree, and cuts out ad cards. Technical lines (Flutter identifiers, long numeric ids) are dropped; `profileFeed-Button-Compatibility` becomes "Совместимость", so the percentage next to it is found (`readable`, also applied on display to stored profiles). `fingerprint` = SHA-256 of name, age, first 300 chars of normalised bio. Also `headerNode`, `area`. |
 | `ProfileCard` | Record read from the screen. |
 | `Profile`, `Decision`, `Verdict` | JPA entities and enum (see DATABASE.md). `Decision.Source` = `RULES`, `MODEL`, `REFUSED`. |
 | `ProfileRepository`, `DecisionRepository` | Spring Data repositories. |

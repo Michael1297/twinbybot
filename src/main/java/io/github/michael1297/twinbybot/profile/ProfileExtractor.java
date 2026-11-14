@@ -43,6 +43,10 @@ public class ProfileExtractor {
      */
     private static final Pattern TECHNICAL = Pattern.compile("^([a-z][A-Za-z0-9]*(?:-[A-Z][A-Za-z0-9]*)+|\\d{15,})$");
 
+    /** The button with Twinby's compatibility percentage next to it; read as the word it stands for. */
+    static final String COMPATIBILITY_ID = "profileFeed-Button-Compatibility";
+    static final String COMPATIBILITY = "Совместимость";
+
     private static final Pattern NOISE = Pattern.compile(
             "^(\\d{1,3}\\s?%|\\d+([.,]\\d+)?\\s?км.*|\\d{1,2}:\\d{2}|\\d+/\\d+|[^\\p{L}\\d]+)$");
 
@@ -62,10 +66,8 @@ public class ProfileExtractor {
             return Optional.empty();
         }
 
-        List<String> cardLines = (topCard.isPresent() ? subtreeLines(screen, topCard.getAsInt())
-                : cardLines(screen, header, anchors)).stream()
-                .filter(line -> !isTechnical(line))
-                .toList();
+        List<String> cardLines = readable(topCard.isPresent() ? subtreeLines(screen, topCard.getAsInt())
+                : cardLines(screen, header, anchors));
         List<String> headerLines = new ArrayList<>(header.lines());
         List<String> bioLines = new ArrayList<>();
         for (String line : cardLines) {
@@ -79,19 +81,33 @@ public class ProfileExtractor {
         String bio = String.join("\n", bioLines);
         Integer compatibility = compatibility(cardLines);
         if (compatibility == null) {
-            compatibility = compatibility(screen.lines());
+            compatibility = compatibility(readable(screen.lines()));
         }
         return Optional.of(new ProfileCard(header.name(), header.age(), bio, compatibility,
                 String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
     }
 
-    public static boolean isTechnical(String line) {
-        return TECHNICAL.matcher(line.strip()).matches();
+    /**
+     * Card lines as a person reads them: the compatibility button's identifier becomes "Совместимость" (so the
+     * percentage next to it is found and shown), other technical lines are dropped.
+     */
+    static List<String> readable(List<String> lines) {
+        return lines.stream()
+                .map(line -> COMPATIBILITY_ID.equalsIgnoreCase(line.strip()) ? COMPATIBILITY : line)
+                .filter(line -> !TECHNICAL.matcher(line.strip()).matches())
+                .toList();
     }
 
-    /** Text without its technical lines; for profiles stored before they were dropped. */
-    public static String withoutTechnicalLines(String text) {
-        return text == null ? null : text.lines().filter(line -> !isTechnical(line)).collect(Collectors.joining("\n"));
+    /** {@link #readable(List)} for a stored card text: profiles saved before it still hold the identifiers. */
+    public static String readable(String text) {
+        return text == null ? null : String.join("\n", readable(text.lines().toList()));
+    }
+
+    /** A stored bio without technical lines; such a bio holds the identifier alone, its percentage was left out. */
+    public static String readableBio(String bio) {
+        return bio == null ? null : bio.lines()
+                .filter(line -> !TECHNICAL.matcher(line.strip()).matches())
+                .collect(Collectors.joining("\n"));
     }
 
     /** Index of the node with the profile's "Name, age" (in the top profile card when cards are known), if any. */

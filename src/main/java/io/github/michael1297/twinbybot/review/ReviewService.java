@@ -68,8 +68,8 @@ public class ReviewService {
             Conversation chat = conversations.findFirstByProfileIdOrderByLastSeenAtDesc(id).orElse(null);
             // Profiles stored before the extractor dropped technical lines still have them.
             return new ProfileView(p.getId(), p.getName(), p.getAge(),
-                    ProfileExtractor.withoutTechnicalLines(p.getBio()),
-                    ProfileExtractor.withoutTechnicalLines(p.getRawText()), p.getFirstSeen(),
+                    ProfileExtractor.readableBio(p.getBio()),
+                    ProfileExtractor.readable(p.getRawText()), p.getFirstSeen(),
                     chat == null ? null : chat.getPeerName(), chat == null ? null : chat.getMatchedAt(),
                     decisions.findByProfileIdOrderByCreatedAtDesc(id).stream().map(d -> view(d, p)).toList());
         });
