@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="20 16 72 72">
+  <!-- The Android app's launcher icon (android/app/src/main/res/drawable/ic_launcher_foreground.xml on
+       @color/ic_launcher_background), cropped to the adaptive icon's safe zone. -->
+  <rect x="20" y="16" width="72" height="72" rx="16" fill="#E8455B"/>
+  <path transform="translate(31.6 36) scale(1.7)" fill="#FFFFFF"
+        d="M12,21.35l-1.45,-1.32C5.4,15.36 2,12.28 2,8.5 2,5.42 4.42,3 7.5,3c1.74,0 3.41,0.81 4.5,2.09C13.09,3.81 14.76,3 16.5,3 19.58,3 22,5.42 22,8.5c0,3.78 -3.4,6.86 -8.55,11.54L12,21.35z"/>
+  <path fill="#FFE38A" d="M71,31 L72.6,35.4 L77,37 L72.6,38.6 L71,43 L69.4,38.6 L65,37 L69.4,35.4 Z"/>
+</svg>

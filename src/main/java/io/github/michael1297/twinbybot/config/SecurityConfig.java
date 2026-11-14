@@ -48,7 +48,7 @@ public class SecurityConfig {
     SecurityFilterChain webSecurity(HttpSecurity http, UserDetailsService users, DeviceToken token) throws Exception {
         return http
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/login", "/app.css", "/error").permitAll()
+                        .requestMatchers("/login", "/app.css", "/favicon.*", "/error").permitAll()
                         .anyRequest().authenticated())
                 .formLogin(form -> form.loginPage("/login").permitAll())
                 // Back to the page that asked for the login, without the "?continue" marker in its address.
