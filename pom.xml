@@ -30,6 +30,8 @@
         <lucene.version>9.12.3</lucene.version>
         <!-- Natural order of strings with numbers (file names, versions): github.com/gpanther/java-nat-sort -->
         <natural-comparator.version>1.1</natural-comparator.version>
+        <!-- Reads Python literals like ast.literal_eval (a model answering with a Python dict): github.com/irmen/Serpent -->
+        <serpent.version>1.43</serpent.version>
     </properties>
 
     <dependencyManagement>
@@ -77,6 +79,11 @@
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.razorvine</groupId>
+            <artifactId>serpent</artifactId>
+            <version>${serpent.version}</version>
         </dependency>
         <dependency>
             <groupId>net.grey-panther</groupId>

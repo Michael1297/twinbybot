@@ -19,6 +19,7 @@
 | `com.github.ben-manes.caffeine:caffeine` | Boot | In-memory caches: `FeedAdvisor`, `AdAdvisor`, `PopupAdvisor`, `ChatReader`, `AdDetector`, `AdCloseFinder` |
 | `org.apache.commons:commons-lang3` | Boot | `DataSourceConfig`, `ProfileExtractor`, `ProfileScorer`, `ProfileFilters` |
 | `commons-codec` | Boot | `DigestUtils.sha256Hex` in `ProfileExtractor.fingerprint` |
+| `net.razorvine:serpent` | 1.43 | Python literal parser (`util.JsonUtils.strictJson`): a model's Python-dict answer to JSON |
 | `net.grey-panther:natural-comparator` | 1.1 | Natural string order (`item2` before `item10`): `util.FileNaturalComparator` (dump file pruning in `ScreenDumper` / `AiExchangeDumper`), names in `LineEndingCleaner` |
 | `org.apache.lucene:lucene-analysis-common` | 9.12.3 | `text.Stems` (`RussianAnalyzer`) |
 | `org.projectlombok:lombok` | Boot, `provided` | Getters, constructors, `@Slf4j`, `@Delegate`, `@UtilityClass` |

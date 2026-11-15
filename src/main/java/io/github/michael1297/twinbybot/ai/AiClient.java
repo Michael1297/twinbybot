@@ -39,6 +39,8 @@ import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
+
+import io.github.michael1297.twinbybot.util.JsonUtils;
 /**
  * Provider-neutral access to the chat model through Spring AI. Which provider answers (OpenAI, Anthropic,
  * DeepSeek, or anything OpenAI-compatible) is decided by {@code spring.ai.model.chat}; chat drafts may go to another
@@ -212,8 +214,10 @@ public class AiClient {
     private <T> T complete(String provider, ChatModel model, String systemPrompt, String userText, List<Image> images,
             Class<T> type, String modelName) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
+        // The schema is in the system prompt; a short reminder last, where weaker models look, keeps them on JSON.
+        String jsonReminder = "Ответ — только JSON по схеме из системного сообщения.";
         UserMessage user = UserMessage.builder()
-                .text(userText)
+                .text(userText + "\n\n" + jsonReminder)
                 .media(toMedia(images))
                 .build();
         // The answer format is the same for every request of a kind, so it goes with the system prompt: the fixed
@@ -227,63 +231,17 @@ public class AiClient {
         if (text == null) {
             throw new AiException(provider + " returned no text", null);
         }
-        String json = jsonObject(text);
+        String json = JsonUtils.jsonObject(text);
         if (json == null) {
             String answer = text.strip().replaceAll("\\s+", " ");
             log.warn("{} answered without JSON (a refusal?): {}", provider, answer);
             throw new AiRefusal(provider + " answered without JSON: " + answer, answer);
         }
         try {
-            return converter.convert(json);
+            return converter.convert(JsonUtils.strictJson(json));
         } catch (RuntimeException e) {
             throw new AiException(provider + " returned JSON that does not match " + type.getSimpleName(), e);
         }
-    }
-
-    private static final Pattern OPENING_FENCE = Pattern.compile("^```[\\p{Alnum}_-]*");
-
-    /**
-     * The JSON object in the model's answer, or null when there is none. Models wrap it in a code fence or add a line
-     * of text around it. GigaChat may put the brace on the fence line ("```{" or "```json {"), and Spring AI's own
-     * cleaner then drops that whole line with the brace in it: the fence is cut here first, and an object whose
-     * opening brace went missing anyway ({@code "facts": {...}}) gets it back.
-     */
-    static String jsonObject(String text) {
-        String t = OPENING_FENCE.matcher(text.strip()).replaceFirst("").strip();
-        if (t.endsWith("```")) {
-            t = t.substring(0, t.length() - 3).strip();
-        }
-        if (t.startsWith("\"")) {
-            t = "{" + t;
-            // Lost the closing brace as well: add the ones still open.
-            t = t + "}".repeat(Math.max(0, openBraces(t)));
-        }
-        int start = t.indexOf('{');
-        int end = t.lastIndexOf('}');
-        return start < 0 || end <= start ? null : t.substring(start, end + 1);
-    }
-
-    /** Braces opened and not closed, outside JSON strings. */
-    private static int openBraces(String json) {
-        int depth = 0;
-        boolean inString = false;
-        for (int i = 0; i < json.length(); i++) {
-            char c = json.charAt(i);
-            if (inString) {
-                if (c == '\\') {
-                    i++;
-                } else if (c == '"') {
-                    inString = false;
-                }
-            } else if (c == '"') {
-                inString = true;
-            } else if (c == '{') {
-                depth++;
-            } else if (c == '}') {
-                depth--;
-            }
-        }
-        return depth;
     }
 
     private ChatResponse call(String provider, ChatModel model, Prompt prompt) {

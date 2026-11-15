@@ -86,7 +86,8 @@ Details of each branch: [BUSINESS_LOGIC.md](BUSINESS_LOGIC.md).
   `AnthropicOptionsFix` / `CursorConfig`) with `spring.ai.model.chat` overridden; RetryTemplate, RestClient.Builder,
   ToolCallingManager come from the main context.
 - **Structured LLM answers.** `AiClient.complete` appends `BeanOutputConverter` format instructions to the system
-  message, extracts the JSON object (`AiClient.jsonObject` repairs fences and lost braces) and maps it onto a record;
+  message, extracts the JSON object (`util.JsonUtils.jsonObject` repairs fences and lost braces; `JsonUtils.strictJson` turns a
+  Python dict into JSON with Serpent) and maps it onto a record;
   prose instead of JSON is an `AiRefusal`.
 - **Prompt caching.** The fixed part of a request (instructions, criteria, answer format) is the system message and
   comes first; only the profile or screen is in the user message. Anthropic marks the system message `cache_control`
