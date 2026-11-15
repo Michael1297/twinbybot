@@ -31,6 +31,7 @@
 | `GIGACHAT_API_KEY` / `GIGACHAT_MODEL` / `GIGACHAT_SCOPE` | для `gigachat` (Сбер); сертификат Минцифры уже встроен, см. [docs/gigachat.md](docs/gigachat.md) | — / `GigaChat-2` / `GIGACHAT_API_PERS` |
 | `AI_CHAT_PROVIDER` | отдельный провайдер для черновиков сообщений (`anthropic`, `gigachat`, …) со своим ключом, см. [docs/ai-providers.md](docs/ai-providers.md#отдельная-модель-и-провайдер-для-переписки) | пусто — тот же, что `AI_PROVIDER` |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (модель провайдера черновиков), например более сильная | пусто — модель этого провайдера |
+| `ANTHROPIC_CACHE` / `GIGACHAT_SESSION_ID` | кэширование неизменной части запроса у Claude (`SYSTEM_ONLY` / `NONE`) и GigaChat (заголовок `X-Session-ID`), см. [docs/ai-providers.md](docs/ai-providers.md#кэширование-запросов-prompt-caching) | `SYSTEM_ONLY` / `twinby-bot` |
 | `AI_MAX_TOKENS` | потолок длины ответа модели (все провайдеры). Без него OpenRouter резервирует максимум модели и при небольшом балансе отвечает 402; пусто (`AI_MAX_TOKENS=`) — не отправлять | `4096` |
 | `CURSOR_API_KEY` / `CURSOR_MODEL` / `CURSOR_SDK_BRIDGE_BIN` | для `cursor`: модели Cursor через его SDK Bridge, который нужно поставить рядом с сервером, см. [docs/cursor.md](docs/cursor.md) | — / `composer-2` / `cursor-sdk-bridge` |
 | `TWINBY_CRITERIA` | файл с описанием, кого вы ищете (идёт в промпт оценки анкет), например `file:/opt/twinby/criteria.md` | `src/main/resources/prompts/criteria.md` |

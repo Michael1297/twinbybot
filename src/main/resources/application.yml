@@ -62,6 +62,11 @@ spring:
           # Room for adaptive thinking before the JSON answer.
           # temperature/top-p/top-k are cleared in AnthropicOptionsFix: current Claude models reject them.
           max-tokens: ${AI_MAX_TOKENS:4096}
+          # Prompt caching: the system prompt (instructions, criteria, answer format) is the same for every profile,
+          # so it is marked cache_control and read back at a tenth of the input price for 5 minutes after the last
+          # request. NONE turns it off; SYSTEM_ONLY is all this bot needs (no tools, no long chats).
+          cache-options:
+            strategy: ${ANTHROPIC_CACHE:SYSTEM_ONLY}
     deepseek:
       api-key: ${DEEPSEEK_API_KEY:not-set}
       chat:
@@ -86,6 +91,10 @@ spring:
         options:
           model: ${GIGACHAT_MODEL:GigaChat-2}
           max-tokens: ${AI_MAX_TOKENS:4096}
+          # Context caching: GigaChat reuses the part of a request it has seen in the same session and does not
+          # bill those tokens (precached_prompt_tokens). One fixed session keeps the system prompt cached.
+          http-headers:
+            "[X-Session-ID]": ${GIGACHAT_SESSION_ID:twinby-bot}
       internal:
         connect-timeout: 10s
         # The starter waits forever by default; the phone waits about this long

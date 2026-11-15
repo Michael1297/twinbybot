@@ -213,10 +213,12 @@ public class AiClient {
             Class<T> type, String modelName) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
         UserMessage user = UserMessage.builder()
-                .text(userText + "\n\n" + converter.getFormat())
+                .text(userText)
                 .media(toMedia(images))
                 .build();
-        List<Message> messages = List.of(new SystemMessage(systemPrompt), user);
+        // The answer format is the same for every request of a kind, so it goes with the system prompt: the fixed
+        // part of the request comes first and providers can reuse it from their prompt cache.
+        List<Message> messages = List.of(new SystemMessage(systemPrompt + "\n\n" + converter.getFormat()), user);
         Prompt prompt = modelName == null || modelName.isBlank()
                 ? new Prompt(messages)
                 : new Prompt(messages, ChatOptions.builder().model(modelName.strip()).build());

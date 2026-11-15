@@ -85,9 +85,14 @@ Details of each branch: [BUSINESS_LOGIC.md](BUSINESS_LOGIC.md).
   `AnnotationConfigApplicationContext` that registers only that provider's Spring AI auto-configuration (plus
   `AnthropicOptionsFix` / `CursorConfig`) with `spring.ai.model.chat` overridden; RetryTemplate, RestClient.Builder,
   ToolCallingManager come from the main context.
-- **Structured LLM answers.** `AiClient.complete` appends `BeanOutputConverter` format instructions, extracts the JSON
-  object (`AiClient.jsonObject` repairs fences and lost braces) and maps it onto a record; prose instead of JSON is an
-  `AiRefusal`.
+- **Structured LLM answers.** `AiClient.complete` appends `BeanOutputConverter` format instructions to the system
+  message, extracts the JSON object (`AiClient.jsonObject` repairs fences and lost braces) and maps it onto a record;
+  prose instead of JSON is an `AiRefusal`.
+- **Prompt caching.** The fixed part of a request (instructions, criteria, answer format) is the system message and
+  comes first; only the profile or screen is in the user message. Anthropic marks the system message `cache_control`
+  (`spring.ai.anthropic.chat.options.cache-options.strategy`, `ANTHROPIC_CACHE`, default `SYSTEM_ONLY`); GigaChat gets
+  a fixed `X-Session-ID` header from `spring.ai.gigachat.chat.options.http-headers` (`GIGACHAT_SESSION_ID`; the
+  starter drops per-request headers); OpenAI and DeepSeek cache the prefix by themselves.
 - **SQLite as the only store.** WAL, `BEGIN IMMEDIATE`, 10 s busy timeout, pool of 4 (see [DATABASE.md](DATABASE.md)).
 - **Configuration layering.** Built-in `application.yml` → optional `$TWINBY_HOME/application.yml`
   (`spring.config.import`) → env variables. Criteria, persona and stop words are files (`Resource`) so they can be
