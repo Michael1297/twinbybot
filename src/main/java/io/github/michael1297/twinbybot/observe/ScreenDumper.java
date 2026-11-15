@@ -12,6 +12,8 @@ import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
@@ -63,7 +65,8 @@ public class ScreenDumper {
         List<Path> files;
         try (Stream<Path> stream = Files.list(dir)) {
             files = stream.filter(p -> p.toString().endsWith(".json"))
-                    .sorted(Comparator.comparing(Path::getFileName))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString(),
+                            CaseInsensitiveSimpleNaturalComparator.getInstance()))
                     .toList();
         }
         for (int i = 0; i < files.size() - KEEP; i++) {

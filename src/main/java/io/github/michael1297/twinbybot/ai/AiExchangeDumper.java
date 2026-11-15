@@ -28,6 +28,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 
+import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator;
+
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -135,7 +137,8 @@ public class AiExchangeDumper implements RestClientCustomizer, ClientHttpRequest
         List<Path> files;
         try (Stream<Path> stream = Files.list(dir)) {
             files = stream.filter(p -> p.toString().endsWith(".json"))
-                    .sorted(Comparator.comparing(Path::getFileName))
+                    .sorted(Comparator.comparing(p -> p.getFileName().toString(),
+                            CaseInsensitiveSimpleNaturalComparator.getInstance()))
                     .toList();
         }
         for (int i = 0; i < files.size() - KEEP; i++) {

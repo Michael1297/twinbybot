@@ -28,6 +28,8 @@
         <gigachat.version>1.1.8</gigachat.version>
         <!-- 9.x runs on Java 17; Lucene 10 needs Java 21 -->
         <lucene.version>9.12.3</lucene.version>
+        <!-- Natural order of strings with numbers (file names, versions): github.com/gpanther/java-nat-sort -->
+        <natural-comparator.version>1.1</natural-comparator.version>
     </properties>
 
     <dependencyManagement>
@@ -75,6 +77,11 @@
         <dependency>
             <groupId>com.github.ben-manes.caffeine</groupId>
             <artifactId>caffeine</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.grey-panther</groupId>
+            <artifactId>natural-comparator</artifactId>
+            <version>${natural-comparator.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.commons</groupId>

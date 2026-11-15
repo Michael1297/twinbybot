@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
 
+import net.greypanther.natsort.SimpleNaturalComparator;
+
 import org.apache.commons.logging.Log;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.env.EnvironmentPostProcessor;
@@ -47,7 +49,8 @@ public class LineEndingCleaner implements EnvironmentPostProcessor, Ordered {
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment env, SpringApplication application) {
         MutablePropertySources sources = env.getPropertySources();
-        TreeSet<String> cleaned = new TreeSet<>();
+        // Natural order (VAR2 before VAR10); case-sensitive, so names differing in case stay apart.
+        TreeSet<String> cleaned = new TreeSet<>(SimpleNaturalComparator.getInstance());
         cleanEnvironment(sources, cleaned);
         cleanSystemProperties(sources, cleaned);
         if (!cleaned.isEmpty()) {
