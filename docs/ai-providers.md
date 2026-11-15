@@ -14,6 +14,7 @@
 | `gigachat` | `GIGACHAT_API_KEY` | `GIGACHAT_MODEL`, `GigaChat-2` | не проверено | в рублях; для физлиц есть бесплатный лимит токенов, см. [GigaChat](#gigachat-сбер) |
 | `cursor` | `CURSOR_API_KEY` | `CURSOR_MODEL`, `composer-2` | не проверено | по плану Cursor; нужен SDK Bridge рядом с сервером, см. [cursor.md](cursor.md) |
 | `openai` + `OPENAI_BASE_URL` | ключ того сервиса | его имя модели | зависит | любой OpenAI-совместимый: OpenRouter, [BotHub](#bothub), Groq, Together, локальная Ollama … |
+| `openai` + Yandex AI Studio | API-ключ сервисного аккаунта, `OPENAI_PROJECT` = ID каталога | `gpt://<каталог>/yandexgpt-5.1`, Alice AI … | только Qwen3.6 | в рублях; настройка — [yandex.md](yandex.md) |
 
 \* Актуальные цены — на сайтах провайдеров. Для оценки анкеты и короткого черновика хватает самых дешёвых
 моделей; на одну анкету уходит порядка 1–2 тыс. токенов. Список моделей OpenRouter с ценами и расчётом на 1000

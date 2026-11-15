@@ -25,7 +25,8 @@
 | `TWINBY_DEVICE_TOKEN` | **обязательно**, ≥ 24 символов (`openssl rand -hex 24`); без него сервер не стартует | — |
 | `AI_PROVIDER` | кто отвечает: `deepseek`, `openai`, `anthropic`, `gigachat`, `cursor` | `openai` |
 | `DEEPSEEK_API_KEY` / `DEEPSEEK_MODEL` | для `deepseek` | — / `deepseek-chat` |
-| `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, BotHub, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, BotHub, Yandex AI Studio, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
+| `OPENAI_PROJECT` | заголовок `OpenAI-Project`; для Yandex AI Studio — ID каталога, см. [docs/yandex.md](docs/yandex.md) | пусто — не отправляется |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | для `anthropic` | — / `claude-opus-5-5` (дешевле — `claude-haiku-5-5`) |
 | `GIGACHAT_API_KEY` / `GIGACHAT_MODEL` / `GIGACHAT_SCOPE` | для `gigachat` (Сбер); сертификат Минцифры уже встроен, см. [docs/ai-providers.md](docs/ai-providers.md#gigachat-сбер) | — / `GigaChat-2` / `GIGACHAT_API_PERS` |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (тот же провайдер и ключ), например более сильная | пусто — та же, что выше |

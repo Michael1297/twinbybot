@@ -27,7 +27,7 @@ spring:
       read-timeout: 90s
 
   # AI via Spring AI. AI_PROVIDER picks the one provider that answers: openai | anthropic | deepseek | gigachat | cursor.
-  # Anything OpenAI-compatible (OpenRouter, Groq, Together, a local Ollama, ...) works through
+  # Anything OpenAI-compatible (OpenRouter, Groq, Together, Yandex AI Studio, a local Ollama, ...) works through
   # AI_PROVIDER=openai with OPENAI_BASE_URL + OPENAI_API_KEY + OPENAI_MODEL of that service.
   # Unset keys stay "not-set" so the server starts and /api/v1/status shows aiConfigured=false.
   ai:
@@ -48,6 +48,8 @@ spring:
     openai:
       api-key: ${OPENAI_API_KEY:not-set}
       base-url: ${OPENAI_BASE_URL:https://api.openai.com}
+      # Sent as the OpenAI-Project header when set. Yandex AI Studio takes its folder ID here (docs/yandex.md).
+      project-id: ${OPENAI_PROJECT:}
       chat:
         options:
           model: ${OPENAI_MODEL:gpt-4o-mini}
