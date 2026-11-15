@@ -13,7 +13,7 @@ import lombok.RequiredArgsConstructor;
 
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
-import io.github.michael1297.twinbybot.text.Stems;
+import io.github.michael1297.twinbybot.util.Stems;
 
 /**
  * Rule-based screen recognition. Order matters: blocking and limit screens win over everything,

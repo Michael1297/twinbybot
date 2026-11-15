@@ -100,7 +100,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | `StatsService` | Totals, per-day likes/skips/auto-swipes/matches/drafts, histogram of model scores; raw SQL through `JdbcClient`. |
 | `WebFormat` | Bean `fmt` for the templates: Russian dates in the server's zone, numbers, percentages, names. |
 
-### `config`, `util`, `text`, `notify`
+### `config`, `util`, `notify`
 
 | Class | Purpose |
 |---|---|
@@ -117,7 +117,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | `util.SqlitePoolDataSource` | Wraps connections so Hikari's auto-commit reset and commit/rollback work with sqlite-jdbc. |
 | `util.JsonUtils` | `jsonObject(text)`: the JSON object in a model's answer (code fences, lost braces); `strictJson(json)`: strict JSON, a Python dict read by Serpent (`ast.literal_eval` rules), then Jackson with single quotes. |
 | `util.FileNaturalComparator` | `Comparator<Path>` by file name in natural order, ignoring case (java-nat-sort's `CaseInsensitiveSimpleNaturalComparator`); `INSTANCE`. |
-| `text.Stems` | `of(text)` → Russian (Snowball) and English (Porter) stems; `containsPhrase`. Used by `ProfileScorer` (stop words), `PopupAdvisor` (titles) and `ScreenClassifier` (paywall words). |
+| `util.Stems` | `of(text)` → Russian (Snowball) and English (Porter) stems; `containsPhrase`. Used by `ProfileScorer` (stop words), `PopupAdvisor` (titles) and `ScreenClassifier` (paywall words). |
 | `notify.Notifier` / `LoggingNotifier` | Out-of-band messages; only a log implementation exists. |
 
 ## Resources

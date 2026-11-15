@@ -18,7 +18,7 @@ import io.github.michael1297.twinbybot.config.BotProperties;
 import io.github.michael1297.twinbybot.profile.Decision;
 import io.github.michael1297.twinbybot.profile.ProfileCard;
 import io.github.michael1297.twinbybot.profile.Verdict;
-import io.github.michael1297.twinbybot.text.Stems;
+import io.github.michael1297.twinbybot.util.Stems;
 
 /** Cheap hard rules first, then the model; filters on profile fields apply to what the model read. */
 @Component

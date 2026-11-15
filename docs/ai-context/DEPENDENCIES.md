@@ -21,7 +21,7 @@
 | `commons-codec` | Boot | `DigestUtils.sha256Hex` in `ProfileExtractor.fingerprint` |
 | `net.razorvine:serpent` | 1.43 | Python literal parser (`util.JsonUtils.strictJson`): a model's Python-dict answer to JSON |
 | `net.grey-panther:natural-comparator` | 1.1 | Natural string order (`item2` before `item10`): `util.FileNaturalComparator` (dump file pruning in `ScreenDumper` / `AiExchangeDumper`), names in `LineEndingCleaner` |
-| `org.apache.lucene:lucene-analysis-common` | 9.12.3 | `text.Stems` (`CustomAnalyzer`: Snowball Russian, Porter English) |
+| `org.apache.lucene:lucene-analysis-common` | 9.12.3 | `util.Stems` (`CustomAnalyzer`: Snowball Russian, Porter English) |
 | `org.projectlombok:lombok` | Boot, `provided` | Getters, constructors, `@Slf4j`, `@Delegate`, `@UtilityClass` |
 | `spring-boot-starter-test` | Boot, `test` | Declared; no server tests use it |
 
@@ -50,15 +50,15 @@ Each row lists the project packages that package imports.
 | Package | Imports |
 |---|---|
 | `device` | `observe` (controller → service), `screen` (`ScreenType` in the response) |
-| `observe` | `ai`, `chat`, `config`, `device`, `notify`, `policy`, `profile`, `screen`, `text` |
-| `screen` | `device`, `profile` |
+| `observe` | `ai`, `chat`, `config`, `device`, `notify`, `policy`, `profile`, `screen`, `util` |
+| `screen` | `device`, `profile`, `util` |
 | `profile` | `device`, `screen` |
 | `chat` | `device`, `profile`, `screen` |
-| `ai` | `chat`, `config`, `device`, `profile`, `screen`, `text` |
+| `ai` | `chat`, `config`, `device`, `profile`, `screen`, `util` |
 | `policy` | `device`, `profile`, `screen` |
 | `review` | `ai`, `chat`, `policy`, `profile` |
 | `config` | `util` |
-| `ai.cursor`, `notify`, `text`, `util` | none |
+| `ai.cursor`, `notify`, `util` | none |
 
 Cycles to keep in mind:
 - `screen` ↔ `profile`: `ScreenClassifier` uses `ProfileExtractor`; `ProfileExtractor` uses `Screen`, `AdCard`,

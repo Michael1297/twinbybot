@@ -1,4 +1,4 @@
-package io.github.michael1297.twinbybot.text;
+package io.github.michael1297.twinbybot.util;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;

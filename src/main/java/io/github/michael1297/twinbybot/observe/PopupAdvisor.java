@@ -20,7 +20,7 @@ import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.screen.Screen;
-import io.github.michael1297.twinbybot.text.Stems;
+import io.github.michael1297.twinbybot.util.Stems;
 
 /**
  * Twinby's own pop-ups over the feed ("Дайте о себе знать" and the like) block swipes until they are closed.
