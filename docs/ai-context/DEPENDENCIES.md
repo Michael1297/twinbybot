@@ -21,7 +21,7 @@
 | `commons-codec` | Boot | `DigestUtils.sha256Hex` in `ProfileExtractor.fingerprint` |
 | `net.razorvine:serpent` | 1.43 | Python literal parser (`util.JsonUtils.strictJson`): a model's Python-dict answer to JSON |
 | `net.grey-panther:natural-comparator` | 1.1 | Natural string order (`item2` before `item10`): `util.FileNaturalComparator` (dump file pruning in `ScreenDumper` / `AiExchangeDumper`), names in `LineEndingCleaner` |
-| `org.apache.lucene:lucene-analysis-common` | 9.12.3 | `text.Stems` (`RussianAnalyzer`) |
+| `org.apache.lucene:lucene-analysis-common` | 9.12.3 | `text.Stems` (`CustomAnalyzer`: Snowball Russian, Porter English) |
 | `org.projectlombok:lombok` | Boot, `provided` | Getters, constructors, `@Slf4j`, `@Delegate`, `@UtilityClass` |
 | `spring-boot-starter-test` | Boot, `test` | Declared; no server tests use it |
 

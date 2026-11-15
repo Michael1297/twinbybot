@@ -148,13 +148,13 @@ public class ScreenClassifier {
     }
 
     /**
-     * Words of Twinby's Premium offer screen as stems ({@link Stems}), so any word form counts ("подписку",
-     * "подпиской") and only whole words ("подписчиков" does not). A word whose forms stem apart ("безлимит" →
-     * "безлим", "безлимитные" → "безлимитн"; Latin words are not stemmed) lists each form, and counts once.
+     * Words of Twinby's Premium offer screen as Russian and English stems ({@link Stems}), so any
+     * word form counts ("подписку", "subscriptions") and only whole words ("подписчиков" does not). A word whose forms
+     * stem apart ("безлимит" → "безлим", "безлимитные" → "безлимитн") lists each form, and counts once.
      */
     private static final List<List<List<String>>> PAYWALL_WORDS = Stream.of(
                     List.of("премиум"), List.of("подписка"), List.of("безлимит", "безлимитный"),
-                    List.of("доступны в подписке"), List.of("premium"), List.of("subscription", "subscriptions"))
+                    List.of("доступны в подписке"), List.of("premium"), List.of("subscription"))
             .map(forms -> forms.stream().map(Stems::of).toList())
             .toList();
 
