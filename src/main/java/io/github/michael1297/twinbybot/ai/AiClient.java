@@ -8,8 +8,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -31,13 +33,16 @@ import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
 
+import jakarta.annotation.PostConstruct;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 /**
  * Provider-neutral access to the chat model through Spring AI. Which provider answers (OpenAI, Anthropic,
- * DeepSeek, or anything OpenAI-compatible) is decided by {@code spring.ai.model.chat}; this class only sends
- * a system prompt and a user message and maps the JSON answer onto a record.
+ * DeepSeek, or anything OpenAI-compatible) is decided by {@code spring.ai.model.chat}; chat drafts may go to another
+ * provider ({@code twinby.ai.chat-provider}, built by {@link ChatProviders}). This class only sends a system prompt
+ * and a user message and maps the JSON answer onto a record.
  * <p>
  * Requests go one at a time: OpenRouter reserves the price of every request in flight against the balance, and
  * parallel requests fail with HTTP 402 "in_flight_budget_exhausted" when the balance is low. After the provider
@@ -88,22 +93,47 @@ public class AiClient {
     /** Longest wait for the request before this one; the phone gives up on its observation after about as long. */
     private static final long QUEUE_WAIT_SECONDS = 90;
 
+    /** The main provider's model (spring.ai.model.chat): profiles, screens, ads, and chat drafts unless told apart. */
     private final ChatModel chatModel;
+    private final ChatProviders chatProviders;
     private final Environment env;
     private final Clock clock;
     private final Semaphore oneAtATime = new Semaphore(1, true);
+    /** Provider -> until when and why its requests are held back. */
+    private final Map<String, Pause> pauses = new ConcurrentHashMap<>();
 
-    private volatile Instant pausedUntil;
-    private volatile String pauseReason;
+    private record Pause(Instant until, String reason) {
+    }
 
-    /** Why requests are held back and until when, while the provider refused for money or rate. */
+    /**
+     * Why requests are held back and until when, while a provider refused for money or rate: the main provider's,
+     * and the chat provider's when drafts go to another one.
+     */
     public Optional<String> pause() {
-        Instant until = pausedUntil;
-        if (until == null || !until.isAfter(clock.instant())) {
+        List<String> lines = new ArrayList<>();
+        pause(provider()).ifPresent(lines::add);
+        if (separateChatProvider()) {
+            pause(chatProvider()).ifPresent(p -> lines.add("Черновики (" + chatProvider() + "): " + p));
+        }
+        return lines.isEmpty() ? Optional.empty() : Optional.of(String.join("\n", lines));
+    }
+
+    private Optional<String> pause(String provider) {
+        Pause pause = pauses.get(provider);
+        if (pause == null || !pause.until().isAfter(clock.instant())) {
             return Optional.empty();
         }
-        return Optional.of("ИИ на паузе до " + LocalTime.ofInstant(until, clock.getZone())
-                .format(DateTimeFormatter.ofPattern("HH:mm")) + ": " + pauseReason);
+        return Optional.of("ИИ на паузе до " + LocalTime.ofInstant(pause.until(), clock.getZone())
+                .format(DateTimeFormatter.ofPattern("HH:mm")) + ": " + pause.reason());
+    }
+
+    /** A typo in AI_CHAT_PROVIDER stops the start instead of failing on the first draft. */
+    @PostConstruct
+    void checkChatProvider() {
+        if (separateChatProvider() && !ChatProviders.isKnown(chatProvider())) {
+            throw new IllegalStateException("twinby.ai.chat-provider (AI_CHAT_PROVIDER) is \"" + chatProvider()
+                    + "\": expected openai, anthropic, deepseek, gigachat or cursor, or empty for " + provider());
+        }
     }
 
     public String provider() {
@@ -114,14 +144,38 @@ public class AiClient {
         return env.getProperty("spring.ai." + provider() + ".chat.options.model", "");
     }
 
-    /** Model used for chat drafts: twinby.ai.chat-model, or the default model when that is not set. */
+    /** Provider for chat drafts: twinby.ai.chat-provider, or the main provider when that is not set. */
+    public String chatProvider() {
+        String chat = env.getProperty("twinby.ai.chat-provider", "");
+        return chat.isBlank() ? provider() : chat.strip().toLowerCase(Locale.ROOT);
+    }
+
+    /** Whether chat drafts go to another provider than everything else. */
+    public boolean separateChatProvider() {
+        return !chatProvider().equalsIgnoreCase(provider());
+    }
+
+    /**
+     * Model used for chat drafts: twinby.ai.chat-model, or else the chat provider's own model setting (the main
+     * model when drafts stay with the main provider).
+     */
     public String chatModel() {
         String chat = env.getProperty("twinby.ai.chat-model", "");
-        return chat.isBlank() ? model() : chat.strip();
+        return chat.isBlank() ? env.getProperty("spring.ai." + chatProvider() + ".chat.options.model", "")
+                : chat.strip();
     }
 
     public boolean isConfigured() {
-        String key = env.getProperty(keyProperty(provider()), "");
+        return hasKey(provider());
+    }
+
+    /** Whether the chat provider has a key; the same as {@link #isConfigured()} when there is no separate one. */
+    public boolean isChatConfigured() {
+        return hasKey(chatProvider());
+    }
+
+    private boolean hasKey(String provider) {
+        String key = env.getProperty(keyProperty(provider), "");
         return !key.isBlank() && !KEY_NOT_SET.equals(key);
     }
 
@@ -136,38 +190,50 @@ public class AiClient {
      * @param type   record the JSON answer is mapped onto; its shape is described to the model as a JSON schema
      */
     public <T> T complete(String systemPrompt, String userText, List<Image> images, Class<T> type) {
-        return complete(systemPrompt, userText, images, type, null);
+        return complete(provider(), chatModel, systemPrompt, userText, images, type, null);
     }
 
     /**
-     * @param model model to use for this request instead of the provider's default (same provider and key);
-     *              null or blank keeps the default. All other options still come from the provider's settings.
+     * A chat draft: on the chat provider (twinby.ai.chat-provider) and with twinby.ai.chat-model when they are set,
+     * otherwise like {@link #complete}. All other options come from that provider's settings.
      */
-    public <T> T complete(String systemPrompt, String userText, List<Image> images, Class<T> type, String model) {
+    public <T> T completeChat(String systemPrompt, String userText, Class<T> type) {
+        String provider = chatProvider();
+        ChatModel model = separateChatProvider() ? chatProviders.chatModel(provider) : chatModel;
+        String override = env.getProperty("twinby.ai.chat-model", "");
+        return complete(provider, model, systemPrompt, userText, List.of(), type, override);
+    }
+
+    /**
+     * @param modelName model to use for this request instead of the provider's default (same provider and key);
+     *                  null or blank keeps the default
+     */
+    private <T> T complete(String provider, ChatModel model, String systemPrompt, String userText, List<Image> images,
+            Class<T> type, String modelName) {
         BeanOutputConverter<T> converter = new BeanOutputConverter<>(type);
         UserMessage user = UserMessage.builder()
                 .text(userText + "\n\n" + converter.getFormat())
                 .media(toMedia(images))
                 .build();
         List<Message> messages = List.of(new SystemMessage(systemPrompt), user);
-        Prompt prompt = model == null || model.isBlank()
+        Prompt prompt = modelName == null || modelName.isBlank()
                 ? new Prompt(messages)
-                : new Prompt(messages, ChatOptions.builder().model(model.strip()).build());
-        ChatResponse response = call(prompt);
+                : new Prompt(messages, ChatOptions.builder().model(modelName.strip()).build());
+        ChatResponse response = call(provider, model, prompt);
         String text = answerText(response);
         if (text == null) {
-            throw new AiException(provider() + " returned no text", null);
+            throw new AiException(provider + " returned no text", null);
         }
         String json = jsonObject(text);
         if (json == null) {
             String answer = text.strip().replaceAll("\\s+", " ");
-            log.warn("{} answered without JSON (a refusal?): {}", provider(), answer);
-            throw new AiRefusal(provider() + " answered without JSON: " + answer, answer);
+            log.warn("{} answered without JSON (a refusal?): {}", provider, answer);
+            throw new AiRefusal(provider + " answered without JSON: " + answer, answer);
         }
         try {
             return converter.convert(json);
         } catch (RuntimeException e) {
-            throw new AiException(provider() + " returned JSON that does not match " + type.getSimpleName(), e);
+            throw new AiException(provider + " returned JSON that does not match " + type.getSimpleName(), e);
         }
     }
 
@@ -217,8 +283,8 @@ public class AiClient {
         return depth;
     }
 
-    private ChatResponse call(Prompt prompt) {
-        Optional<String> paused = pause();
+    private ChatResponse call(String provider, ChatModel model, Prompt prompt) {
+        Optional<String> paused = pause(provider);
         if (paused.isPresent()) {
             throw new AiException(paused.get(), null);
         }
@@ -232,23 +298,26 @@ public class AiClient {
         }
         try {
             // Checked again: the request before this one may have just hit the limit.
-            paused = pause();
+            paused = pause(provider);
             if (paused.isPresent()) {
                 throw new AiException(paused.get(), null);
             }
-            return chatModel.call(prompt);
+            return model.call(prompt);
         } catch (AiException e) {
             throw e;
         } catch (RuntimeException e) {
-            pauseOnRefusal(String.valueOf(e.getMessage()));
-            throw new AiException(provider() + " request failed: " + e.getMessage(), e);
+            pauseOnRefusal(provider, String.valueOf(e.getMessage()));
+            throw new AiException(provider + " request failed: " + e.getMessage(), e);
         } finally {
             oneAtATime.release();
         }
     }
 
-    /** HTTP 402 (no credits, in-flight budget) or 429 (rate limit): hold requests back for Retry-After or a default. */
-    void pauseOnRefusal(String message) {
+    /**
+     * HTTP 402 (no credits, in-flight budget) or 429 (rate limit): hold this provider's requests back for Retry-After
+     * or a default. Another provider (the chat one) keeps working.
+     */
+    void pauseOnRefusal(String provider, String message) {
         boolean noMoney = message.contains("HTTP 402");
         if (!noMoney && !message.contains("HTTP 429")) {
             return;
@@ -259,9 +328,8 @@ public class AiClient {
         String reason = message.contains("in_flight_budget") ? "OpenRouter: слишком много запросов на остаток баланса"
                 : noMoney ? "у провайдера закончились кредиты (HTTP 402), пополните баланс"
                 : "лимит запросов провайдера (HTTP 429)";
-        pauseReason = reason;
-        pausedUntil = clock.instant().plus(pause);
-        log.warn("AI requests paused for {} s: {}", pause.toSeconds(), reason);
+        pauses.put(provider, new Pause(clock.instant().plus(pause), reason));
+        log.warn("{} requests paused for {} s: {}", provider, pause.toSeconds(), reason);
     }
 
     /**

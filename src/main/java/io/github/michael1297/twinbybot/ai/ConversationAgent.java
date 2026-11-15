@@ -33,15 +33,12 @@ public class ConversationAgent {
 
     private final AiClient ai;
     private final BotProperties.Conversation props;
-    /** twinby.ai.chat-model: a separate (e.g. stronger) model for drafts; blank = the provider's default. */
-    private final String chatModel;
     /** How the person writes, from {@code twinby.conversation.persona} (a file). */
     private final String persona;
 
     public ConversationAgent(AiClient ai, BotProperties properties) {
         this.ai = ai;
         this.props = properties.conversation();
-        this.chatModel = properties.ai() == null ? null : properties.ai().chatModel();
         this.persona = Prompts.text(props.persona());
     }
 
@@ -51,8 +48,8 @@ public class ConversationAgent {
      */
     public Suggestion draft(String peerName, Profile peerProfile, List<ChatMessage> history) {
         String system = Prompts.render("conversation.md", Map.of("persona", persona));
-        Answer answer = ai.complete(system, describe(peerName, peerProfile, history), List.of(), Answer.class,
-                chatModel);
+        // The chat provider and model (twinby.ai.chat-provider / chat-model) when set, else the main ones.
+        Answer answer = ai.completeChat(system, describe(peerName, peerProfile, history), Answer.class);
 
         boolean handoff = answer.handoff();
         String reason = answer.handoffReason() == null ? "" : answer.handoffReason();

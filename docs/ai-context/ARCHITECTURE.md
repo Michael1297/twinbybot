@@ -77,9 +77,13 @@ Details of each branch: [BUSINESS_LOGIC.md](BUSINESS_LOGIC.md).
 - **Server-side retries driven by re-posts.** The client re-sends an unchanged screen every 30 s
   (`ObserverService.RESEND_SAME_SCREEN_MS`); the advisors use in-memory timestamps (Caffeine) to decide that a swipe,
   ad or pop-up did not go away and try again.
-- **One LLM request at a time.** `AiClient` holds a fair `Semaphore(1)` (90 s wait) and pauses all requests after HTTP
-  402/429 (Retry-After, else 10 min / 1 min). Provider is chosen by `spring.ai.model.chat` (`AI_PROVIDER`); only the
-  chat model type is enabled.
+- **One LLM request at a time.** `AiClient` holds a fair `Semaphore(1)` (90 s wait) and pauses a provider's requests
+  after HTTP 402/429 (Retry-After, else 10 min / 1 min), per provider. Provider is chosen by `spring.ai.model.chat`
+  (`AI_PROVIDER`); only the chat model type is enabled. Chat drafts may go to a second provider
+  (`twinby.ai.chat-provider` / `AI_CHAT_PROVIDER`): `ChatProviders` builds its `ChatModel` in a child
+  `AnnotationConfigApplicationContext` that registers only that provider's Spring AI auto-configuration (plus
+  `AnthropicOptionsFix` / `CursorConfig`) with `spring.ai.model.chat` overridden; RetryTemplate, RestClient.Builder,
+  ToolCallingManager come from the main context.
 - **Structured LLM answers.** `AiClient.complete` appends `BeanOutputConverter` format instructions, extracts the JSON
   object (`AiClient.jsonObject` repairs fences and lost braces) and maps it onto a record; prose instead of JSON is an
   `AiRefusal`.

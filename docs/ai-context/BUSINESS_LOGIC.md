@@ -51,7 +51,8 @@ On such a screen: store the pause in `app_state`, notify once (`Notifier`), answ
 While a pause is active every observation gets no actions. `resume` clears both keys.
 
 Separately, `AiClient` pauses **LLM requests** (not the bot) after HTTP 402 (10 min) or 429 (1 min) or the
-`Retry-After` value; the reason is appended to the phone's status line.
+`Retry-After` value, per provider: a paused chat provider (`AI_CHAT_PROVIDER`) stops only drafts. The reason is
+appended to the phone's status line (the chat provider's as "Черновики (<provider>): …").
 
 ## 3. Feed: scoring and swiping — `observe/FeedAdvisor.advise`
 
@@ -100,7 +101,8 @@ profile, notify "Новая пара" the first time, then reuse or create the o
 3. Store each bubble unless the same (conversation, direction, text) exists.
 4. No messages → opener draft (once). Last message ours → nothing (wait). Last message theirs → one draft per incoming
    message (`replyTo`), built from the last `history-limit` (20) messages.
-5. Drafting (`ai/ConversationAgent.draft`): `prompts/conversation.md` + persona, optional `AI_CHAT_MODEL`. Hand-off if the
+5. Drafting (`ai/ConversationAgent.draft`): `prompts/conversation.md` + persona, via `AiClient.completeChat`: optional `AI_CHAT_PROVIDER` (another provider)
+   and `AI_CHAT_MODEL`. Hand-off if the
    model says so **or** the last incoming message contains a marker (телефон, встрет, свидан, телеграм, instagram,
    "ты бот", нейросет, chatgpt, …). Hand-off also goes to `Notifier`.
 6. Actions: normal draft → `NOTIFY` + `COPY_TEXT` (ref `draft:<id>`); hand-off → `NOTIFY "✋ Ответьте сами"` with the draft

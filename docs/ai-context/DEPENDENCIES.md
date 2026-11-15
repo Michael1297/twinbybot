@@ -86,7 +86,8 @@ ObserveService ─► ScreenClassifier ─► ProfileExtractor
                ─► PopupAdvisor ─► PolicyEngine, Clock, twinby.popups.titles
                ─► ScreenDumper ─► ObjectMapper
                ─► Notifier (LoggingNotifier), AiClient
-AiClient ─► ChatModel (from the active starter or CursorConfig), Environment, Clock
+AiClient ─► ChatModel (from the active starter or CursorConfig), ChatProviders, Environment, Clock
+ChatProviders ─► ConfigurableApplicationContext (parent of the chat provider's child context)
 ReviewController ─► ReviewService ─► DecisionRepository, DraftRepository, ProfileRepository,
                                        ConversationRepository, PolicyEngine, AiClient
 WebController ─► ReviewService, StatsService ─► JdbcClient, PolicyEngine, Clock
@@ -97,7 +98,9 @@ DataSourceConfig ─► Environment (TWINBY_HOME, TWINBY_DB, spring.datasource.h
 ```
 
 `AiClient` needs exactly one `ChatModel` bean; which one exists depends on `spring.ai.model.chat`. With `cursor`, the
-bean comes from `CursorConfig`; the other starters stay inactive for chat.
+bean comes from `CursorConfig`; the other starters stay inactive for chat. A second provider for chat drafts
+(`twinby.ai.chat-provider`) gets its `ChatModel` from `ChatProviders`, which builds it on first use in a child context
+of the main one (only that provider's auto-configuration, `spring.ai.model.chat` overridden there).
 
 ## Client/server contract
 

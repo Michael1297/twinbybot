@@ -59,7 +59,8 @@ Server base: `src/main/java/io/github/michael1297/twinbybot/`. Client base:
 
 | Class | Purpose |
 |---|---|
-| `AiClient` | The only class that calls `ChatModel`. `complete(system, user, images, type[, model])`, `pause()`, `provider()`, `model()`, `chatModel()`, `isConfigured()`. Exceptions `AiException`, `AiRefusal`. |
+| `AiClient` | The only class that calls `ChatModel`. `complete(system, user, images, type)` on the main provider, `completeChat(system, user, type)` on the chat provider and model; `pause()` (per provider), `provider()`, `model()`, `chatProvider()`, `chatModel()`, `isConfigured()`, `isChatConfigured()`. Fails the start on an unknown `AI_CHAT_PROVIDER`. Exceptions `AiException`, `AiRefusal`. |
+| `ChatProviders` | `ChatModel` of a second provider for chat drafts, built on first use in a child context with only that provider's auto-configuration; closed with the server. |
 | `Prompts` | Package-private: `render(file, vars)` from `classpath:prompts/` as UTF-8 through Spring AI `PromptTemplate`; `text(Resource)` for criteria/persona. |
 | `ProfileScorer` | `score(card, screenshot)` → `ProfileScore`: age range and stop words (`applyRules`), `ProfileFilters.beforeModel`, model with `profile-scoring.md`, `ProfileFilters.afterModel` on the model's `Facts`, own threshold and red-flag rule. |
 | `ProfileFilters` | `twinby.scoring.filters`: verification and distance from text; children, smoking, alcohol, height, goal, education, zodiac from the model's facts; `unknown: pass|skip`. |

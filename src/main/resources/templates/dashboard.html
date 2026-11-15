@@ -5,12 +5,13 @@
 <main>
   <header>
     <h1>TwinbyBot · статистика</h1>
-    <span class="secondary" th:if="${status.aiConfigured}">ИИ: <th:block th:text="${status.aiProvider}"></th:block>
-      · <th:block th:text="${status.model}"></th:block><th:block
-        th:if="${status.chatModel != null and status.chatModel != status.model}"
+    <span class="secondary"><th:block th:text="|ИИ: ${status.aiProvider}|"></th:block><th:block
+        th:text="${status.aiConfigured} ? ' · ' + ${status.model} : ' — ключ не задан'"></th:block><th:block
+        th:if="${status.chatProvider != status.aiProvider}"
+        th:text="' · чаты: ' + ${status.chatProvider} + ' · ' + ${status.chatModel}
+                 + (${status.chatConfigured} ? '' : ' — ключ не задан')"></th:block><th:block
+        th:if="${status.chatProvider == status.aiProvider and status.chatModel != null and status.chatModel != status.model}"
         th:text="' · чаты: ' + ${status.chatModel}"></th:block></span>
-    <span class="secondary" th:unless="${status.aiConfigured}"
-          th:text="|ИИ: ${status.aiProvider} — ключ не задан|"></span>
     <form method="get" th:action="@{/}">
       <select name="days" aria-label="Период" onchange="this.form.submit()">
         <option th:each="p : ${periods}" th:value="${p}" th:text="|${p} дней|" th:selected="${p == days}"></option>

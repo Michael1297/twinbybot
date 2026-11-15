@@ -141,8 +141,12 @@ twinby:
     # (OpenAI, Anthropic, most OpenRouter models; not DeepSeek's own API) and the "TwinbyBot: screenshots" service
     # enabled on the phone. Without a screenshot the profile is scored by its text, as before.
     send-images: ${AI_SEND_IMAGES:false}
-    # Model for chat drafts (openers and replies), e.g. a stronger one than for scoring profiles.
-    # Same provider and key as above; empty = the provider's model (OPENAI_MODEL / ANTHROPIC_MODEL / DEEPSEEK_MODEL).
+    # Provider for chat drafts (openers and replies) when they should go elsewhere than AI_PROVIDER, e.g. profiles
+    # on the cheapest GigaChat and drafts on Anthropic: openai | anthropic | deepseek | gigachat | cursor. It uses its
+    # own key and settings from spring.ai above (ANTHROPIC_API_KEY, ...). Empty = the same provider as everything else.
+    chat-provider: ${AI_CHAT_PROVIDER:}
+    # Model for chat drafts, e.g. a stronger one than for scoring profiles: a model of the chat provider.
+    # Empty = that provider's model (OPENAI_MODEL / ANTHROPIC_MODEL / DEEPSEEK_MODEL / GIGACHAT_MODEL ...).
     chat-model: ${AI_CHAT_MODEL:}
   scoring:
     like-threshold: 75

@@ -38,9 +38,14 @@ public class ReviewService {
             String peerName, Instant matchedAt, List<DecisionView> decisions) {
     }
 
-    /** Copilot vs auto-swipe is the phone's switch, so it is not here; the phone shows it in its status line. */
+    /**
+     * Copilot vs auto-swipe is the phone's switch, so it is not here; the phone shows it in its status line.
+     * {@code chatProvider} is the provider of chat drafts, the same as {@code aiProvider} unless set apart;
+     * {@code chatConfigured} says whether it has a key.
+     */
     public record StatusView(String pauseReason, Instant pausedUntil, long autoLikesToday, int maxAutoLikesPerDay,
-            String aiProvider, boolean aiConfigured, String model, String chatModel, String aiPause) {
+            String aiProvider, boolean aiConfigured, String model, String chatProvider, boolean chatConfigured,
+            String chatModel, String aiPause) {
     }
 
     private final DecisionRepository decisions;
@@ -81,7 +86,7 @@ public class ReviewService {
                 pause.map(PolicyEngine.Pause::reason).orElse(null),
                 pause.map(PolicyEngine.Pause::until).orElse(null),
                 policy.autoLikesToday(), policy.maxAutoLikesPerDay(), ai.provider(), ai.isConfigured(), ai.model(),
-                ai.chatModel(), ai.pause().orElse(null));
+                ai.chatProvider(), ai.isChatConfigured(), ai.chatModel(), ai.pause().orElse(null));
     }
 
     public void resume() {
