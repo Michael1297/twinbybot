@@ -22,6 +22,14 @@ Jackson, Guava, Lombok and the like), use it instead of writing your own helper.
 constructors that only assign fields, loggers) is generated with Lombok rather than written by hand. Add the dependency to `pom.xml` if needed.
 Own code is for logic that is specific to this project.
 
+## Sort strings in natural order
+
+Strings that may contain numbers (file names, names, versions, ids) are sorted with
+[java-nat-sort](https://github.com/gpanther/java-nat-sort) (`net.grey-panther:natural-comparator`, already in
+`pom.xml`): `CaseInsensitiveSimpleNaturalComparator.getInstance()`, or `SimpleNaturalComparator.getInstance()` where
+case must matter, so `item2` comes before `item10`. For a `Path`, compare `getFileName().toString()` with it instead
+of `Comparator.comparing(Path::getFileName)`.
+
 ## Compare the app's keys ignoring case
 
 Keys that come from Twinby's screen (Flutter semantics identifiers such as `profileFeed-ProfileCard` or
