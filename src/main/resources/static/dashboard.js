@@ -133,12 +133,6 @@
     })), [{ key: 'n', label: 'Анкет', color: 'var(--series-1)' }], { height: 160, label: 'Распределение оценок' });
   }
 
-  // A whole decision row opens its profile; the name inside it is the real link (keyboard, middle click).
-  document.querySelectorAll('tr[data-href]').forEach((row) => row.addEventListener('click', (e) => {
-    if (e.target.closest('a')) return;
-    if (e.ctrlKey || e.metaKey) window.open(row.dataset.href); else location.href = row.dataset.href;
-  }));
-
   // Fresh numbers once a minute while the page is in front and nothing is unfolded.
   setInterval(() => {
     if (document.visibilityState === 'visible' && !document.querySelector('details[open]')) location.reload();

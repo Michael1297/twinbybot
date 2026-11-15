@@ -85,6 +85,7 @@ Base: `android/app/src/main/java/io/github/michael1297/twinbybot/client/`. Plain
 | `POST /api/v1/observe` | `ObserveController.observe` → `ObserveService.observe` |
 | `GET /api/v1/status`, `POST /api/v1/resume` | `ReviewController` → `ReviewService` |
 | `GET /?days=14` | `WebController.dashboard` → `StatsService.stats`, `ReviewService` → `templates/dashboard.html` |
+| `GET /profiles?q=…` | `WebController.profiles` → `ProfileSearchService.search` → `templates/profiles.html` |
 | `GET /profiles/{id}` | `WebController.profile` → `ReviewService.profile` → `templates/profile.html` |
 | `POST /resume` (web) | `WebController.resume`, back to `/` |
 | `GET /login`, `POST /login`, `POST /logout` | `WebController.login` (page); the POSTs are Spring Security (`SecurityConfig`) |

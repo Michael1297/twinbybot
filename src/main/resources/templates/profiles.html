@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('TwinbyBot · анкеты')}"></head>
+<body>
+<main>
+  <a class="back" th:href="@{/}">← К статистике</a>
+  <header style="margin-top:8px">
+    <h1>Анкеты</h1>
+  </header>
+
+  <form class="card search" method="get" th:action="@{/profiles}">
+    <div class="search-line">
+      <input type="search" name="q" th:value="${search.q}" placeholder="Слова из анкеты, имя, ID или текст оценки ИИ"
+             aria-label="Что искать" autofocus>
+      <select name="in" aria-label="Где искать">
+        <option value="" th:selected="${search.in == null or search.in == ''}">везде</option>
+        <option value="profile" th:selected="${search.in == 'profile'}">имя и «О себе»</option>
+        <option value="card" th:selected="${search.in == 'card'}">весь текст карточки</option>
+        <option value="ai" th:selected="${search.in == 'ai'}">оценка ИИ</option>
+      </select>
+      <button type="submit">Найти</button>
+    </div>
+    <div class="filters">
+      <label>Решение
+        <select name="verdict">
+          <option value="">любое</option>
+          <option value="LIKE" th:selected="${search.verdict == 'LIKE'}">лайк</option>
+          <option value="SKIP" th:selected="${search.verdict == 'SKIP'}">пропуск</option>
+        </select>
+      </label>
+      <label>Свайп
+        <select name="auto">
+          <option value="">любой</option>
+          <option value="yes" th:selected="${search.auto == 'yes'}">автосвайп</option>
+          <option value="no" th:selected="${search.auto == 'no'}">подсказка</option>
+        </select>
+      </label>
+      <label>Кто решил
+        <select name="source">
+          <option value="">любой</option>
+          <option value="MODEL" th:selected="${search.source == 'MODEL'}">ИИ</option>
+          <option value="RULES" th:selected="${search.source == 'RULES'}">правило</option>
+          <option value="REFUSED" th:selected="${search.source == 'REFUSED'}">отказ ИИ</option>
+        </select>
+      </label>
+      <label>В ленте с
+        <input type="date" name="from" th:value="${search.from}">
+      </label>
+      <label>по
+        <input type="date" name="to" th:value="${search.to}">
+      </label>
+      <label>Возраст
+        <span class="range"><input type="number" name="ageMin" min="18" max="99" th:value="${search.ageMin}"
+                                   placeholder="от" aria-label="Возраст от">–<input type="number" name="ageMax" min="18"
+                                   max="99" th:value="${search.ageMax}" placeholder="до" aria-label="Возраст до"></span>
+      </label>
+      <label>Оценка ИИ, %
+        <span class="range"><input type="number" name="scoreMin" min="0" max="100" th:value="${search.scoreMin}"
+                                   placeholder="от" aria-label="Оценка от">–<input type="number" name="scoreMax"
+                                   min="0" max="100" th:value="${search.scoreMax}" placeholder="до"
+                                   aria-label="Оценка до"></span>
+      </label>
+      <label>Порядок
+        <select name="sort">
+          <option value="new">сначала новые</option>
+          <option value="relevance" th:selected="${search.sort == 'relevance'}">по совпадению</option>
+          <option value="score" th:selected="${search.sort == 'score'}">по оценке</option>
+        </select>
+      </label>
+      <a class="button reset" th:href="@{/profiles}">Сбросить</a>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="secondary found">
+      Найдено <th:block th:text="${@fmt.number(result.total)}"></th:block><th:block
+        th:if="${result.pages > 1}" th:text="|, страница ${result.page} из ${result.pages}|"></th:block>
+    </div>
+    <div class="scroll">
+      <table>
+        <tr><th>В ленте</th><th>Анкета</th><th>Решение</th><th class="num">Оценка</th><th>Почему</th></tr>
+        <tr th:if="${result.hits.isEmpty()}"><td colspan="5" class="muted">Ничего не нашлось</td></tr>
+        <tr th:each="h : ${result.hits}" th:attr="data-href=@{/profiles/{id}(id=${h.profileId})}" title="Открыть анкету">
+          <td th:text="${@fmt.when(h.firstSeen)}"></td>
+          <td>
+            <a th:href="@{/profiles/{id}(id=${h.profileId})}" th:text="${@fmt.person(h.name, h.age)}"></a>
+            <div class="snippet" th:if="${h.snippet != null}" th:utext="${h.snippet}"></div>
+          </td>
+          <th:block th:if="${h.verdict != null}">
+            <td th:replace="~{fragments :: verdict(${h})}"></td>
+            <td th:replace="~{fragments :: score(${h})}"></td>
+            <td th:replace="~{fragments :: why(${h})}"></td>
+          </th:block>
+          <th:block th:if="${h.verdict == null}">
+            <td class="muted">нет решения</td><td class="num muted">—</td><td></td>
+          </th:block>
+        </tr>
+      </table>
+    </div>
+    <div class="pager" th:if="${result.pages > 1}">
+      <a class="button" th:if="${prevPage != null}" th:href="${prevPage}">← Назад</a>
+      <a class="button" th:if="${nextPage != null}" th:href="${nextPage}">Вперёд →</a>
+    </div>
+  </div>
+</main>
+<script th:src="@{/rows.js}"></script>
+</body>
+</html>

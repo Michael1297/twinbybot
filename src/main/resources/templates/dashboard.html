@@ -18,6 +18,7 @@
       </select>
       <noscript><button type="submit">Показать</button></noscript>
     </form>
+    <a class="button" th:href="@{/profiles}">Анкеты</a>
     <a class="button" th:href="@{/(days=${days})}">Обновить</a>
     <form method="post" th:action="@{/logout}">
       <button type="submit" title="Выйти из этого браузера">Выйти</button>
@@ -90,7 +91,7 @@
 
   <section class="grid charts">
     <div class="card">
-      <h2>Последние решения</h2>
+      <h2 class="with-link">Последние решения <a class="more" th:href="@{/profiles}">Все анкеты →</a></h2>
       <div class="scroll">
         <table>
           <tr><th>Когда</th><th>Анкета</th><th>Решение</th><th class="num">Оценка</th><th>Почему</th></tr>
@@ -130,5 +131,6 @@
   window.chartData = /*[[${chart}]]*/ null;
 </script>
 <script th:src="@{/dashboard.js}"></script>
+<script th:src="@{/rows.js}"></script>
 </body>
 </html>

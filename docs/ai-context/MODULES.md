@@ -94,7 +94,8 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 |---|---|
 | `ReviewController` | REST for the phone: `GET /api/v1/status`, `POST /api/v1/resume`. |
 | `ReviewService` | Recent decisions and drafts, one profile with its decisions and chat, status, resume; view records `DecisionView`, `ProfileView`, `DraftView`, `StatusView`. |
-| `WebController` | Thymeleaf pages: `GET /` (stats, `days` 1-90), `GET /profiles/{id}` (404 if unknown), `POST /resume`, `GET /login`. |
+| `WebController` | Thymeleaf pages: `GET /` (stats, `days` 1-90), `GET /profiles` (search), `GET /profiles/{id}` (404 if unknown), `POST /resume`, `GET /login`. |
+| `ProfileSearchService` | Profile search: words through FTS5 (`profile_fts`), filters on the latest decision (verdict, auto, source, score) and the profile (first seen, age), sort, 50 per page, highlighted snippet as escaped HTML. Records `ProfileSearch` (query parameters), `Hit`, `Result`. |
 | `StatsService` | Totals, per-day likes/skips/auto-swipes/matches/drafts, histogram of model scores; raw SQL through `JdbcClient`. |
 | `WebFormat` | Bean `fmt` for the templates: Russian dates in the server's zone, numbers, percentages, names. |
 
@@ -129,6 +130,8 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | [prompts/ad-check.md](../../src/main/resources/prompts/ad-check.md) | `AdDetector` |
 | [prompts/ad-close.md](../../src/main/resources/prompts/ad-close.md) | `AdCloseFinder` |
 | [templates/dashboard.html](../../src/main/resources/templates/dashboard.html) | Stats page; a decision row links to `/profiles/{id}`; chart numbers inlined for `static/dashboard.js` |
+| [templates/profiles.html](../../src/main/resources/templates/profiles.html) | Profile search: form with the filters, result table, pager; `static/rows.js` makes rows clickable (also on the stats page) |
+| [search-schema.sql](../../src/main/resources/search-schema.sql) | FTS5 table `profile_fts`, its triggers and fill-up; run by `config/SearchIndexInitializer` |
 | [templates/profile.html](../../src/main/resources/templates/profile.html) | One stored profile: bio, decisions, the card's raw text |
 | [templates/login.html](../../src/main/resources/templates/login.html), [fragments.html](../../src/main/resources/templates/fragments.html) | Token login form; shared head, tile and decision cells |
 

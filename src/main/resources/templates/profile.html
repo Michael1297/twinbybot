@@ -4,6 +4,7 @@
 <body>
 <main class="narrow">
   <a class="back" th:href="@{/}">← К статистике</a>
+  <a class="back" th:href="@{/profiles}" style="margin-left:16px">← К анкетам</a>
   <header style="margin-top:8px">
     <h1 th:text="${@fmt.person(profile.name, profile.age)}"></h1>
   </header>

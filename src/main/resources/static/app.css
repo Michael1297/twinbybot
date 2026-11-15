@@ -121,6 +121,23 @@ tr[data-href] a:focus-visible { outline: 2px solid var(--series-1); outline-offs
 .text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .raw { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; color: var(--ink-2);
        background: var(--page); border-radius: 8px; padding: 10px; margin: 6px 0 0; }
+h2.with-link { display: flex; align-items: baseline; gap: 12px; }
+h2 .more { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--ink-2); text-decoration: none; }
+h2 .more:hover { text-decoration: underline; }
+.search { margin-bottom: 12px; }
+.search-line { display: flex; gap: 8px; flex-wrap: wrap; }
+.search-line input[type="search"] { flex: 1 1 260px; min-width: 0; }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 12px;
+           margin-top: 12px; align-items: end; }
+.filters label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
+.filters select, .filters input { width: 100%; min-width: 0; }
+.filters .range { display: flex; align-items: center; gap: 4px; }
+.filters .range input { width: 50%; }
+.filters .reset { text-align: center; }
+.found { margin-bottom: 8px; }
+.snippet { font-size: 12px; color: var(--ink-2); margin-top: 4px; overflow-wrap: anywhere; }
+mark { background: var(--warning-bg); color: var(--ink); border-radius: 3px; padding: 0 2px; }
+.pager { display: flex; gap: 8px; justify-content: center; margin-top: 12px; }
 .login { max-width: 420px; margin: 60px auto; }
 .login form { margin: 0; }
 .login input[type="password"] { width: 100%; margin: 8px 0 12px; }
