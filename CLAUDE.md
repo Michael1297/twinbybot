@@ -30,6 +30,11 @@ Strings that may contain numbers (file names, names, versions, ids) are sorted w
 case must matter, so `item2` comes before `item10`. For a `Path`, compare `getFileName().toString()` with it instead
 of `Comparator.comparing(Path::getFileName)`.
 
+## No needless explicit type arguments
+
+Do not write explicit type arguments (`Foo.<String>getInstance()`, `new ArrayList<String>()`) when the code compiles
+without them: Java infers them. Add one only where inference fails or picks the wrong type.
+
 ## Compare the app's keys ignoring case
 
 Keys that come from Twinby's screen (Flutter semantics identifiers such as `profileFeed-ProfileCard` or
