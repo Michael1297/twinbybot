@@ -28,7 +28,7 @@
 | `OPENAI_API_KEY` / `OPENAI_MODEL` / `OPENAI_BASE_URL` | для `openai` и любых OpenAI-совместимых (OpenRouter, BotHub, Yandex AI Studio, Ollama…) | — / `gpt-4o-mini` / `https://api.openai.com` |
 | `OPENAI_PROJECT` | заголовок `OpenAI-Project`; для Yandex AI Studio — ID каталога, см. [docs/yandex.md](docs/yandex.md) | пусто — не отправляется |
 | `ANTHROPIC_API_KEY` / `ANTHROPIC_MODEL` | для `anthropic` | — / `claude-opus-5-5` (дешевле — `claude-haiku-5-5`) |
-| `GIGACHAT_API_KEY` / `GIGACHAT_MODEL` / `GIGACHAT_SCOPE` | для `gigachat` (Сбер); сертификат Минцифры уже встроен, см. [docs/ai-providers.md](docs/ai-providers.md#gigachat-сбер) | — / `GigaChat-2` / `GIGACHAT_API_PERS` |
+| `GIGACHAT_API_KEY` / `GIGACHAT_MODEL` / `GIGACHAT_SCOPE` | для `gigachat` (Сбер); сертификат Минцифры уже встроен, см. [docs/gigachat.md](docs/gigachat.md) | — / `GigaChat-2` / `GIGACHAT_API_PERS` |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (тот же провайдер и ключ), например более сильная | пусто — та же, что выше |
 | `AI_MAX_TOKENS` | потолок длины ответа модели (все провайдеры). Без него OpenRouter резервирует максимум модели и при небольшом балансе отвечает 402; пусто (`AI_MAX_TOKENS=`) — не отправлять | `4096` |
 | `CURSOR_API_KEY` / `CURSOR_MODEL` / `CURSOR_SDK_BRIDGE_BIN` | для `cursor`: модели Cursor через его SDK Bridge, который нужно поставить рядом с сервером, см. [docs/cursor.md](docs/cursor.md) | — / `composer-2` / `cursor-sdk-bridge` |
@@ -41,7 +41,7 @@
 | `TWINBY_DB` | путь к файлу БД, если не в `TWINBY_HOME`. База SQLite работает в режиме WAL: рядом с ней лежат `-wal` и `-shm`; копировать базу — вместе с ними или при остановленном сервере | `$TWINBY_HOME/twinby-bot.db` |
 
 Провайдеры, где взять ключи, цены, примеры `start.bat` / `start.sh` для каждого —
-[docs/ai-providers.md](docs/ai-providers.md). Модели OpenRouter от дешёвых к дорогим, стоимость на 1000 анкет и
+[docs/ai-providers.md](docs/ai-providers.md): общая таблица и ссылки на отдельный файл для каждого провайдера. Модели OpenRouter от дешёвых к дорогим, стоимость на 1000 анкет и
 100 черновиков, готовые сочетания «дешёвая оценка + сильная переписка» — [docs/openrouter-models.md](docs/openrouter-models.md).
 
 Критерии отбора, стиль переписки и лимиты — блок `twinby` в

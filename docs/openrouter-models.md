@@ -18,9 +18,38 @@ OPENAI_MODEL=deepseek/deepseek-v4-flash      # оценка анкет, разб
 AI_CHAT_MODEL=anthropic/claude-sonnet-5.5    # черновики сообщений; пусто — та же, что OPENAI_MODEL
 ```
 
-Как задавать переменные в `start.bat` / `start.sh` / Tomcat — см. [ai-providers.md](ai-providers.md) и
-[device-token.md](device-token.md). Проверка: `GET /api/v1/status` покажет `"model"` и `"chatModel"`, на
-странице статистики — в шапке.
+Ключ: openrouter.ai → Keys. Один ключ на сотни моделей, в том числе DeepSeek, Claude, GPT, Llama и бесплатные.
+
+**start.bat (Windows):**
+
+```bat
+@echo off
+rem start.bat - TwinbyBot with OpenRouter
+setlocal
+set "TWINBY_HOME=%USERPROFILE%\twinby-bot"
+set /p TWINBY_DEVICE_TOKEN=<"%TWINBY_HOME%\token.txt"
+set "AI_PROVIDER=openai"
+set "OPENAI_BASE_URL=https://openrouter.ai/api"
+set /p OPENAI_API_KEY=<"%TWINBY_HOME%\openrouter-key.txt"
+set "OPENAI_MODEL=deepseek/deepseek-v4-flash"
+rem set "AI_CHAT_MODEL=anthropic/claude-sonnet-5.5"
+cd /d "%~dp0"
+java -jar twinby-bot.jar
+pause
+```
+
+**start.sh (Linux)** — в `~/.config/twinby-bot/env` (см. [device-token.md](device-token.md#linux)):
+
+```bash
+TWINBY_DEVICE_TOKEN=...
+AI_PROVIDER=openai
+OPENAI_BASE_URL=https://openrouter.ai/api
+OPENAI_API_KEY=sk-or-...
+OPENAI_MODEL=deepseek/deepseek-v4-flash
+```
+
+Общее про провайдеры, картинки и `AI_MAX_TOKENS` — в [ai-providers.md](ai-providers.md). Проверка:
+`GET /api/v1/status` покажет `"model"` и `"chatModel"`, на странице статистики — в шапке.
 
 ## Сколько это стоит у бота
 

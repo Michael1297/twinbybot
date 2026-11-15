@@ -32,7 +32,7 @@ This folder is the AI context; start here, then go to the document for the area 
 | [src/main/resources/certs/russian_trusted_root_ca.crt](../../src/main/resources/certs/russian_trusted_root_ca.crt) | CA certificate for GigaChat |
 | `src/test/java/...` | Empty folders: the server has no tests |
 | [android/](../../android/) | Android client (Gradle project `TwinbyBotClient`, module `:app`) |
-| [docs/](../) | User docs: providers, Cursor, device token, OpenRouter models, APK recon notes |
+| [docs/](../) | User docs: provider overview (`ai-providers.md`) and one file per provider (`deepseek`, `openai`, `anthropic`, `gigachat`, `cursor`, `openrouter-models`, `bothub`, `yandex`, `ollama`), device token, APK recon notes |
 | [tools/recon/](../../tools/recon/) | Python scripts used to analyse the Twinby APK (strings, DEX references, binary XML) |
 | `data/`, `target/` | Local only, git-ignored (a local database and build output) |
 

@@ -43,6 +43,37 @@ spring:
 `OPENAI_PROJECT` нужен только для Yandex: если он пуст, заголовок не отправляется, и OpenAI, OpenRouter и другие
 работают как раньше.
 
+### start.bat (Windows)
+
+```bat
+@echo off
+rem start.bat - TwinbyBot with Yandex AI Studio
+setlocal
+set "TWINBY_HOME=%USERPROFILE%\twinby-bot"
+set /p TWINBY_DEVICE_TOKEN=<"%TWINBY_HOME%\token.txt"
+set "AI_PROVIDER=openai"
+set "OPENAI_BASE_URL=https://ai.api.cloud.yandex.net"
+set /p OPENAI_API_KEY=<"%TWINBY_HOME%\yandex-key.txt"
+set "OPENAI_PROJECT=b1g..."
+set "OPENAI_MODEL=gpt://b1g.../yandexgpt-5.1"
+cd /d "%~dp0"
+java -jar twinby-bot.jar
+pause
+```
+
+### start.sh (Linux)
+
+В `~/.config/twinby-bot/env` (см. [device-token.md](device-token.md#linux)):
+
+```bash
+TWINBY_DEVICE_TOKEN=...
+AI_PROVIDER=openai
+OPENAI_BASE_URL=https://ai.api.cloud.yandex.net
+OPENAI_API_KEY=AQVN...
+OPENAI_PROJECT=b1g...
+OPENAI_MODEL=gpt://b1g.../yandexgpt-5.1
+```
+
 ## Модели
 
 Имя модели — всегда полный URI с ID каталога. Список и сроки жизни моделей меняются, актуальный — в
