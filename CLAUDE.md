@@ -29,6 +29,15 @@ Keys that come from Twinby's screen (Flutter semantics identifiers such as `prof
 with `equalsIgnoreCase`, not `equals`: the app may change their case between versions. Where such a key must be
 compared with `equals` after all, put a one-line comment next to it with the reason.
 
+## Case-insensitive maps and sets for user input
+
+A `Map` with `String` keys that is looked up with a value a person may type (an environment variable, a setting in
+`application.yml`, a request parameter) is Spring's `LinkedCaseInsensitiveMap`, not `Map.of` / `HashMap`, so
+`Anthropic` finds `anthropic`. A `Set<String>` of the same kind is `Collections.newSetFromMap(new
+LinkedCaseInsensitiveMap<>())`. Fill a constant one in an anonymous initializer block
+(`new LinkedCaseInsensitiveMap<>() {{ put(...); }}`); where that is not possible, in a `static` (or instance)
+initializer block.
+
 ## Commit at the end of every task
 
 When a task that changed files is finished, always commit without asking:
