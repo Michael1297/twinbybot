@@ -75,8 +75,9 @@ Details of each branch: [BUSINESS_LOGIC.md](BUSINESS_LOGIC.md).
   (`decision:12`, `draft:7`, `ad-swipe:<window>`), the client acts once per ref. Retries are made by changing the ref
   (time windows, `:retryN`).
 - **Server-side retries driven by re-posts.** The client re-sends an unchanged screen every 30 s
-  (`ObserverService.RESEND_SAME_SCREEN_MS`); the advisors use in-memory timestamps (Caffeine) to decide that a swipe,
-  ad or pop-up did not go away and try again.
+  (`ObserverService.RESEND_SAME_SCREEN_MS`), and after every answer schedules a capture 30 s later even without
+  accessibility events, since a still screen fires none; the advisors use in-memory timestamps (Caffeine) to decide
+  that a swipe, ad or pop-up did not go away and try again.
 - **One LLM request at a time.** `AiClient` holds a fair `Semaphore(1)` (90 s wait) and pauses a provider's requests
   after HTTP 402/429 (Retry-After, else 10 min / 1 min), per provider. Provider is chosen by `spring.ai.model.chat`
   (`AI_PROVIDER`); only the chat model type is enabled. Chat drafts may go to a second provider

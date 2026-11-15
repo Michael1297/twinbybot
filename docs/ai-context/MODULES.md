@@ -136,7 +136,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 
 | Class | Purpose |
 |---|---|
-| `ObserverService` | Accessibility service (window content, no gestures, only `com.twinby`). Debounce 700 ms, resend unchanged screen after 30 s, one request in flight with a "pending" flag, remembers the foreground activity class, drives `ScreenKeeper`, shows status/alerts. |
+| `ObserverService` | Accessibility service (window content, no gestures, only `com.twinby`). Debounce 700 ms, resend unchanged screen after 30 s, and look again 30 s after every answer even without events (a still screen fires none), one request in flight with a "pending" flag, remembers the foreground activity class, drives `ScreenKeeper`, shows status/alerts. |
 | `ScreenReader` | Walks `AccessibilityNodeInfo` pre-order (≤1500 nodes, depth ≤40) into `Snapshot`. |
 | `Snapshot`, `UiNode` | Request model and JSON (`org.json`); `Snapshot.signature` for change detection. |
 | `BotApi` | `HttpURLConnection` calls with `X-Device-Token`; `observe`, `status`, `resume`; `ApiException`. |

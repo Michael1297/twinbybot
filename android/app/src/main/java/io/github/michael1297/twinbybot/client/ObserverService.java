@@ -22,7 +22,10 @@ public class ObserverService extends AccessibilityService {
 
     private static final String TAG = "TwinbyBot";
     private static final long SETTLE_DELAY_MS = 700;
-    /** An unchanged screen is sent again after this long: the server retries a swipe or an ad that did not go away. */
+    /**
+     * An unchanged screen is sent again after this long: the server retries a swipe or an ad that did not go away.
+     * After every answer the screen is looked at again this long later, even if nothing on it changed.
+     */
     private static final long RESEND_SAME_SCREEN_MS = 30_000;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -145,6 +148,12 @@ public class ObserverService extends AccessibilityService {
         if (pendingWhileBusy) {
             pendingWhileBusy = false;
             main.postDelayed(capture, SETTLE_DELAY_MS);
+        } else {
+            // A screen that stands still fires no events: a card whose swipe did not take, or one that came back
+            // after an ad was closed, would sit there forever. Look again once the same screen may be sent again,
+            // so the server can retry; any event before that replaces this with the usual short debounce.
+            main.removeCallbacks(capture);
+            main.postDelayed(capture, RESEND_SAME_SCREEN_MS + SETTLE_DELAY_MS);
         }
     }
 
