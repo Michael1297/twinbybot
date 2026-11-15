@@ -42,6 +42,12 @@ public class ProfileExtractor {
     static final String COMPATIBILITY_ID = "profileFeed-Button-Compatibility";
     static final String COMPATIBILITY = "Совместимость";
 
+    /**
+     * Twinby's own profile id: an 18-19 digit number that Twinby puts first in a loaded card's text. The same in every
+     * state of the card, unlike the text, which may come half-loaded while the card animates in.
+     */
+    private static final Pattern TWINBY_ID = Pattern.compile("^\\d{15,20}$");
+
     private static final Pattern NOISE = Pattern.compile(
             "^(\\d{1,3}\\s?%|\\d+([.,]\\d+)?\\s?км.*|\\d{1,2}:\\d{2}|\\d+/\\d+|[^\\p{L}\\d]+)$");
 
@@ -78,8 +84,15 @@ public class ProfileExtractor {
         if (compatibility == null) {
             compatibility = compatibility(readable(screen.lines()));
         }
+        String twinbyId = cardLines.stream()
+                .map(String::strip)
+                .filter(line -> TWINBY_ID.matcher(line).matches())
+                .findFirst()
+                .orElse(null);
+        String legacy = fingerprint(header.name(), header.age(), bio);
         return Optional.of(new ProfileCard(header.name(), header.age(), bio, compatibility,
-                String.join("\n", cardLines), fingerprint(header.name(), header.age(), bio)));
+                String.join("\n", cardLines), twinbyId == null ? legacy : DigestUtils.sha256Hex("twinby:" + twinbyId),
+                legacy, twinbyId));
     }
 
     /**

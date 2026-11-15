@@ -86,8 +86,9 @@ Entity notes:
 
 ## Data rules worth knowing before a change
 
-- A profile is identified only by its fingerprint (name + age + bio prefix): an edited bio is a new profile, two
-  identical cards are one. Twinby user ids are not visible.
+- A profile is identified by its fingerprint: SHA-256 of Twinby's own profile id (the 15-20 digit number first on a
+  loaded card) when the card shows it, otherwise of name + age + bio prefix (the only kind before; such profiles are
+  still found by it). With the id, a half-loaded card or an edited bio is the same profile.
 - A conversation is identified only by the name in the chat header: two matches with the same name merge
   (also stated in the README).
 - Message order is the order the bot saw them (`id`), not the chat's own order.

@@ -1,6 +1,7 @@
 package io.github.michael1297.twinbybot.observe;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
@@ -38,6 +39,8 @@ public class FeedAdvisor {
     /** Quick retries, {@link #STUCK_MS} apart; after them the user is told and retries slow down. */
     private static final int MAX_RETRIES = 2;
     private static final long SLOW_RETRY_MS = 60_000;
+    /** How long a top card without a Twinby id is waited for before it is read as it is. */
+    private static final long CARD_LOAD_WAIT_MS = 5_000;
     /** An unreadable feed card still on screen this long after its swipe is swiped again. */
     private static final long UNREADABLE_RETRY_MS = 30_000;
 
@@ -55,13 +58,16 @@ public class FeedAdvisor {
     private final PolicyEngine policy;
     private final Clock clock;
     private final Cache<Long, Sent> sent = Caffeine.newBuilder().maximumSize(200).build();
+    /** Screen (its text) -> when a top card without a Twinby id was first seen on it; see {@link #stillLoading}. */
+    private final Cache<Integer, Long> unloaded = Caffeine.newBuilder().maximumSize(100)
+            .expireAfterWrite(Duration.ofMinutes(10)).build();
 
     public List<DeviceAction> advise(Screen screen) {
         Optional<ProfileCard> card = extractor.extract(screen);
-        if (card.isEmpty()) {
+        if (card.isEmpty() || stillLoading(screen, card.get())) {
             return List.of();
         }
-        Profile profile = profiles.findByFingerprint(card.get().fingerprint())
+        Profile profile = stored(card.get())
                 .orElseGet(() -> profiles.save(new Profile(card.get(), clock.instant())));
 
         Decision decision = decisions.findFirstByProfileOrderByCreatedAtDesc(profile).orElse(null);
@@ -95,6 +101,31 @@ public class FeedAdvisor {
     }
 
     /**
+     * The top card is known (its card id) but shows no Twinby id yet: it is still loading, and its half-read text
+     * would make a second profile of the same person, scored and swiped again. Wait for the next frame. A card that
+     * stays like that for {@link #CARD_LOAD_WAIT_MS} is taken as it is, so a card without an id cannot stop the bot.
+     */
+    private boolean stillLoading(Screen screen, ProfileCard card) {
+        if (card.twinbyId() != null || ProfileExtractor.topProfileCard(screen).isEmpty()) {
+            return false;
+        }
+        long now = clock.millis();
+        long firstSeen = unloaded.get(screen.lines().hashCode(), key -> now);
+        if (now - firstSeen < CARD_LOAD_WAIT_MS) {
+            log.debug("{} card has no Twinby id yet: waiting for it to load", card.name());
+            return true;
+        }
+        return false;
+    }
+
+    /** The stored profile: by its fingerprint, or by the name, age and bio one that profiles stored earlier have. */
+    private Optional<Profile> stored(ProfileCard card) {
+        Optional<Profile> profile = profiles.findByFingerprint(card.fingerprint());
+        return profile.isPresent() || card.legacyFingerprint().equals(card.fingerprint()) ? profile
+                : profiles.findByFingerprint(card.legacyFingerprint());
+    }
+
+    /**
      * A feed card the bot cannot read as a profile: Twinby's card buttons ({@code profileFeed-…}) are on screen, but
      * no "Name, age" header — a profile that hides its age, for one. The model has said it is not an ad, or was not
      * asked. Without a profile there is nothing to score, so in auto mode the card is skipped with a left swipe,
@@ -121,7 +152,7 @@ public class FeedAdvisor {
      */
     public boolean swipeDidNotTake(Screen screen) {
         Optional<ProfileCard> card = extractor.extract(screen);
-        Sent last = card.flatMap(c -> profiles.findByFingerprint(c.fingerprint()))
+        Sent last = card.flatMap(this::stored)
                 .flatMap(decisions::findFirstByProfileOrderByCreatedAtDesc)
                 .filter(Decision::isExecuted)
                 .map(d -> sent.getIfPresent(d.getId()))

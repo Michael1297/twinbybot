@@ -56,8 +56,10 @@ appended to the phone's status line (the chat provider's as "Черновики 
 
 ## 3. Feed: scoring and swiping — `observe/FeedAdvisor.advise`
 
-1. `ProfileExtractor.extract` → `ProfileCard`; no header → nothing.
-2. Find `Profile` by fingerprint, or save a new one.
+1. `ProfileExtractor.extract` → `ProfileCard`; no header → nothing. A top card (known by its card id) that shows no
+   Twinby id yet is still loading: nothing for up to 5 s (`FeedAdvisor.stillLoading`), then it is taken as it is.
+2. Find `Profile` by fingerprint (then by the legacy name/age/bio fingerprint of profiles stored earlier), or save a
+   new one.
 3. If the profile has no `Decision`, score it (`ai/ProfileScorer.score`) and save the decision:
    1. Rules (`Decision.Source.RULES`, score 0, SKIP): age outside `min-age`..`max-age`; a stop word or phrase matched
       by stems (`text/Stems`); `ProfileFilters.beforeModel` (not verified when `verified-only`; distance over
