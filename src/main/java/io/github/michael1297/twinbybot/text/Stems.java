@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import lombok.experimental.UtilityClass;
 import org.apache.lucene.analysis.Analyzer;
 import org.apache.lucene.analysis.CharArraySet;
 import org.apache.lucene.analysis.TokenStream;
@@ -17,6 +18,7 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
  * "дет", "Дубае" and "Дубай" — "дуба". Lets a phrase be found in free text in any word form, and only as whole words
  * ("кот" is not found in "который"). Latin words are lower-cased and left as they are.
  */
+@UtilityClass
 public final class Stems {
 
     /**
@@ -24,9 +26,6 @@ public final class Stems {
      * thread-safe.
      */
     private static final Analyzer RUSSIAN = new RussianAnalyzer(CharArraySet.EMPTY_SET);
-
-    private Stems() {
-    }
 
     /** The text's word stems in order; "ё" is read as "е". */
     public static List<String> of(String text) {

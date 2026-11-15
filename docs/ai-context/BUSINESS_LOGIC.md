@@ -27,7 +27,8 @@ First match wins:
    clickable) → `AD`, `FEED`, or `UNKNOWN` (profile on top but its header unreadable).
 6. Legal ad marking with no profile → `AD`.
 7. Profile + ad card, order unknown → `FEED`.
-8. ≥2 paywall words (Премиум, подписк, …) → `PAYWALL`.
+8. ≥2 paywall words (премиум, подписка, безлимит, …; matched by stems, `text/Stems`) outside the profile cards
+   (`profileFeed-ProfileCard` subtrees: a profile may write about Premium) → `PAYWALL`.
 9. Readable profile → `FEED`.
 10. Sponsored label → `AD`; "Чаты" → `CHATS_LIST`; else `UNKNOWN`.
 

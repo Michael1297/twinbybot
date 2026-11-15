@@ -5,6 +5,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.OptionalInt;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Component;
 
@@ -12,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 
 import io.github.michael1297.twinbybot.device.UiNode;
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
+import io.github.michael1297.twinbybot.text.Stems;
 
 /**
  * Rule-based screen recognition. Order matters: blocking and limit screens win over everything,
@@ -146,6 +148,38 @@ public class ScreenClassifier {
     }
 
     /**
+     * Words of Twinby's Premium offer screen as stems ({@link Stems}), so any word form counts ("подписку",
+     * "подпиской") and only whole words ("подписчиков" does not). A word whose forms stem apart ("безлимит" →
+     * "безлим", "безлимитные" → "безлимитн"; Latin words are not stemmed) lists each form, and counts once.
+     */
+    private static final List<List<List<String>>> PAYWALL_WORDS = Stream.of(
+                    List.of("премиум"), List.of("подписка"), List.of("безлимит", "безлимитный"),
+                    List.of("доступны в подписке"), List.of("premium"), List.of("subscription", "subscriptions"))
+            .map(forms -> forms.stream().map(Stems::of).toList())
+            .toList();
+
+    /**
+     * How many words of the Premium offer are on screen outside the profile cards. A profile may write about Premium
+     * ("твинби премиум списал у меня 895 рублей за подписку"), and the offer's Back would then be pressed over the feed
+     * forever; the offer itself is drawn over the feed, not inside a card. A client without card ids: the whole screen.
+     */
+    static long paywallWords(Screen screen) {
+        List<UiNode> nodes = screen.nodes();
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < nodes.size(); i++) {
+            if (ProfileExtractor.PROFILE_CARD_ID.equalsIgnoreCase(nodes.get(i).idName())) {
+                i = screen.subtreeEnd(i) - 1;
+            } else {
+                text.append(nodes.get(i).label()).append('\n');
+            }
+        }
+        List<String> stems = Stems.of(text.toString());
+        return PAYWALL_WORDS.stream()
+                .filter(forms -> forms.stream().anyMatch(form -> Stems.containsPhrase(stems, form)))
+                .count();
+    }
+
+    /**
      * An ad card next to a profile on screen: the feed keeps the next card rendered under the current one. Which one is
      * on top is told by {@link #adOnTop}; when it cannot be, the screen is a FEED screen: the profile is scored and
      * swiped, and when that swipe does not take, the ad was on top and is closed then (see ObserveService).
@@ -226,7 +260,7 @@ public class ScreenClassifier {
         if (profile && hasAdCard(screen)) {
             return ScreenType.FEED;
         }
-        if (screen.countOf("Премиум", "подписк", "Безлимит", "Доступны в подписке", "Premium", "subscription") >= 2) {
+        if (paywallWords(screen) >= 2) {
             return ScreenType.PAYWALL;
         }
         if (profile) {
