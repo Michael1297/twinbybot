@@ -86,6 +86,13 @@ curl -H "X-Device-Token: $TWINBY_DEVICE_TOKEN" http://localhost:8080/api/v1/stat
 # {"aiProvider":"deepseek","aiConfigured":true,"model":"deepseek-chat", ...}
 ```
 
+Посмотреть, что именно уходит в модель и что она отвечает, — `TWINBY_DUMP_AI=true` и перезапуск: каждый обмен с
+провайдером сохраняется в `$TWINBY_HOME/ai-dumps` (последние 200 файлов) как есть — тело запроса (системное
+сообщение, анкета, `cache_control`, картинки) и тело ответа (текст, `usage`, в том числе закэшированные токены:
+`cache_read_input_tokens` у Claude, `precached_prompt_tokens` у GigaChat, `cached_tokens` у OpenAI). Ключи в
+заголовках заменены на `***`, получение токена GigaChat не сохраняется. Cursor так не логируется. В файлах чужие
+анкеты и переписка: выключите и удалите их после разбора.
+
 `aiConfigured: false` — ключ для выбранного провайдера не задан. Ошибки провайдера (нет денег, неверный ключ,
 лимит) телефон получает уведомлением «ИИ недоступен» с текстом ошибки, а в логе сервера —
 `Scoring failed for …` / `Drafting failed for …`.

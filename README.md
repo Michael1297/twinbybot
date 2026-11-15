@@ -32,6 +32,8 @@
 | `AI_CHAT_PROVIDER` | отдельный провайдер для черновиков сообщений (`anthropic`, `gigachat`, …) со своим ключом, см. [docs/ai-providers.md](docs/ai-providers.md#отдельная-модель-и-провайдер-для-переписки) | пусто — тот же, что `AI_PROVIDER` |
 | `AI_CHAT_MODEL` | отдельная модель для черновиков сообщений (модель провайдера черновиков), например более сильная | пусто — модель этого провайдера |
 | `ANTHROPIC_CACHE` / `GIGACHAT_SESSION_ID` | кэширование неизменной части запроса у Claude (`SYSTEM_ONLY` / `NONE`) и GigaChat (заголовок `X-Session-ID`), см. [docs/ai-providers.md](docs/ai-providers.md#кэширование-запросов-prompt-caching) | `SYSTEM_ONLY` / `twinby-bot` |
+| `TWINBY_DUMP_AI` | отладка: сохранять каждый сырой запрос к модели и её ответ в `$TWINBY_HOME/ai-dumps` (последние 200, JSON как ушёл и как пришёл; ключи в заголовках скрыты). В файлах чужие анкеты и переписка — удалите после разбора | `false` |
+| `TWINBY_DUMP_SCREENS` | отладка: сохранять каждый экран с телефона в `$TWINBY_HOME/dumps` (последние 100) | `false` |
 | `AI_MAX_TOKENS` | потолок длины ответа модели (все провайдеры). Без него OpenRouter резервирует максимум модели и при небольшом балансе отвечает 402; пусто (`AI_MAX_TOKENS=`) — не отправлять | `4096` |
 | `CURSOR_API_KEY` / `CURSOR_MODEL` / `CURSOR_SDK_BRIDGE_BIN` | для `cursor`: модели Cursor через его SDK Bridge, который нужно поставить рядом с сервером, см. [docs/cursor.md](docs/cursor.md) | — / `composer-2` / `cursor-sdk-bridge` |
 | `TWINBY_CRITERIA` | файл с описанием, кого вы ищете (идёт в промпт оценки анкет), например `file:/opt/twinby/criteria.md` | `src/main/resources/prompts/criteria.md` |

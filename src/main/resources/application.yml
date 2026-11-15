@@ -203,3 +203,7 @@ twinby:
   debug:
     # Save every observation to $TWINBY_HOME/dumps (last 100) to tune recognition; holds other people's data
     dump-screens: ${TWINBY_DUMP_SCREENS:false}
+    # Save every raw request to the AI provider and its raw answer to $TWINBY_HOME/ai-dumps (last 200): the exact
+    # JSON sent (prompts, profile, images, cache_control) and received (answer, usage, cached tokens). Keys in headers
+    # are masked; Cursor is not covered. Holds other people's profiles and chats; read at startup, so restart to change
+    dump-ai: ${TWINBY_DUMP_AI:false}
