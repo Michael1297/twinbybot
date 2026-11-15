@@ -27,8 +27,8 @@ Own code is for logic that is specific to this project.
 Strings that may contain numbers (file names, names, versions, ids) are sorted with
 [java-nat-sort](https://github.com/gpanther/java-nat-sort) (`net.grey-panther:natural-comparator`, already in
 `pom.xml`): `CaseInsensitiveSimpleNaturalComparator.getInstance()`, or `SimpleNaturalComparator.getInstance()` where
-case must matter, so `item2` comes before `item10`. For a `Path`, compare `getFileName().toString()` with it instead
-of `Comparator.comparing(Path::getFileName)`.
+case must matter, so `item2` comes before `item10`. Paths are sorted by file name with
+`util.FileNaturalComparator.INSTANCE` (built on the case-insensitive one), not `Comparator.comparing(Path::getFileName)`.
 
 ## No needless explicit type arguments
 

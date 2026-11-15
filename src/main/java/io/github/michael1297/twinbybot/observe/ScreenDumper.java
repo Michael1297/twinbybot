@@ -5,14 +5,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -20,6 +17,7 @@ import lombok.extern.slf4j.Slf4j;
 
 import io.github.michael1297.twinbybot.device.ObserveRequest;
 import io.github.michael1297.twinbybot.screen.ScreenType;
+import io.github.michael1297.twinbybot.util.FileNaturalComparator;
 
 /**
  * Saves what the phone sent, to tune screen recognition against the real Twinby UI.
@@ -65,8 +63,7 @@ public class ScreenDumper {
         List<Path> files;
         try (Stream<Path> stream = Files.list(dir)) {
             files = stream.filter(p -> p.toString().endsWith(".json"))
-                    .sorted(Comparator.comparing(p -> p.getFileName().toString(),
-                            CaseInsensitiveSimpleNaturalComparator.getInstance()))
+                    .sorted(FileNaturalComparator.INSTANCE)
                     .toList();
         }
         for (int i = 0; i < files.size() - KEEP; i++) {

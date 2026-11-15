@@ -8,7 +8,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -28,12 +27,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StreamUtils;
 import org.springframework.web.client.RestClient;
 
-import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator;
-
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import lombok.extern.slf4j.Slf4j;
+
+import io.github.michael1297.twinbybot.util.FileNaturalComparator;
 
 /**
  * Saves every raw HTTP exchange with the AI provider: the request body exactly as sent (system prompt, profile,
@@ -137,8 +136,7 @@ public class AiExchangeDumper implements RestClientCustomizer, ClientHttpRequest
         List<Path> files;
         try (Stream<Path> stream = Files.list(dir)) {
             files = stream.filter(p -> p.toString().endsWith(".json"))
-                    .sorted(Comparator.comparing(p -> p.getFileName().toString(),
-                            CaseInsensitiveSimpleNaturalComparator.getInstance()))
+                    .sorted(FileNaturalComparator.INSTANCE)
                     .toList();
         }
         for (int i = 0; i < files.size() - KEEP; i++) {

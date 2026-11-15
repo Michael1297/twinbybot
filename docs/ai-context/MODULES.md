@@ -115,6 +115,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | `ClockConfig` | `Clock.systemDefaultZone()` bean. |
 | `util.SqliteDatabase` | DB file name and `SQLiteConfig` (WAL, NORMAL sync, FKs, busy timeout, IMMEDIATE). |
 | `util.SqlitePoolDataSource` | Wraps connections so Hikari's auto-commit reset and commit/rollback work with sqlite-jdbc. |
+| `util.FileNaturalComparator` | `Comparator<Path>` by file name in natural order, ignoring case (java-nat-sort's `CaseInsensitiveSimpleNaturalComparator`); `INSTANCE`. |
 | `text.Stems` | `of(text)` → stems; `containsPhrase`. Used by `ProfileScorer` (stop words) and `PopupAdvisor` (titles). |
 | `notify.Notifier` / `LoggingNotifier` | Out-of-band messages; only a log implementation exists. |
 
