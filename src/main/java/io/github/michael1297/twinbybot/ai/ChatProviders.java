@@ -13,6 +13,7 @@ import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 import org.springframework.core.env.MapPropertySource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedCaseInsensitiveMap;
 
 import chat.giga.springai.autoconfigure.GigaChatAutoConfiguration;
 import lombok.RequiredArgsConstructor;
@@ -33,13 +34,17 @@ import io.github.michael1297.twinbybot.config.AnthropicOptionsFix;
 @RequiredArgsConstructor
 public class ChatProviders implements DisposableBean {
 
-    /** What builds each provider's chat model; the same classes the main context uses for AI_PROVIDER. */
-    private static final Map<String, List<Class<?>>> CONFIGURATION = Map.of(
-            "openai", List.of(OpenAiChatAutoConfiguration.class),
-            "anthropic", List.of(AnthropicChatAutoConfiguration.class, AnthropicOptionsFix.class),
-            "deepseek", List.of(DeepSeekChatAutoConfiguration.class),
-            "gigachat", List.of(GigaChatAutoConfiguration.class),
-            "cursor", List.of(CursorConfig.class));
+    /**
+     * What builds each provider's chat model; the same classes the main context uses for AI_PROVIDER. Looked up with
+     * AI_CHAT_PROVIDER as typed, so the case does not matter.
+     */
+    private static final Map<String, List<Class<?>>> CONFIGURATION = new LinkedCaseInsensitiveMap<>() {{
+        put("openai", List.of(OpenAiChatAutoConfiguration.class));
+        put("anthropic", List.of(AnthropicChatAutoConfiguration.class, AnthropicOptionsFix.class));
+        put("deepseek", List.of(DeepSeekChatAutoConfiguration.class));
+        put("gigachat", List.of(GigaChatAutoConfiguration.class));
+        put("cursor", List.of(CursorConfig.class));
+    }};
 
     private final ConfigurableApplicationContext parent;
 
@@ -48,14 +53,15 @@ public class ChatProviders implements DisposableBean {
 
     /** Whether {@link #chatModel} can build a model for this provider. */
     public static boolean isKnown(String provider) {
-        return CONFIGURATION.containsKey(provider.toLowerCase(Locale.ROOT));
+        return CONFIGURATION.containsKey(provider);
     }
 
     /** The provider's chat model; the first call builds it. Only one extra provider is ever asked for. */
     public synchronized ChatModel chatModel(String provider) {
         if (model == null) {
+            List<Class<?>> classes = CONFIGURATION.get(provider);
+            // Spring AI's conditions compare spring.ai.model.chat with the lower-case names.
             String name = provider.toLowerCase(Locale.ROOT);
-            List<Class<?>> classes = CONFIGURATION.get(name);
             if (classes == null) {
                 throw new IllegalArgumentException("Unknown AI provider for chats: " + provider
                         + " (expected one of " + CONFIGURATION.keySet() + ")");

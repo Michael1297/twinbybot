@@ -7,11 +7,11 @@ import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
@@ -31,6 +31,7 @@ import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.core.env.Environment;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedCaseInsensitiveMap;
 import org.springframework.util.MimeTypeUtils;
 
 import jakarta.annotation.PostConstruct;
@@ -99,8 +100,8 @@ public class AiClient {
     private final Environment env;
     private final Clock clock;
     private final Semaphore oneAtATime = new Semaphore(1, true);
-    /** Provider -> until when and why its requests are held back. */
-    private final Map<String, Pause> pauses = new ConcurrentHashMap<>();
+    /** Provider (as typed in AI_PROVIDER / AI_CHAT_PROVIDER) -> until when and why its requests are held back. */
+    private final Map<String, Pause> pauses = Collections.synchronizedMap(new LinkedCaseInsensitiveMap<>());
 
     private record Pause(Instant until, String reason) {
     }
