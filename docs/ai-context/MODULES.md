@@ -142,7 +142,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | `ObserveResponse`, `DeviceAction` | Parse the answer; unknown action types map to `UNKNOWN`. |
 | `ActionExecutor` | Executes actions once per ref: hint notification, clipboard copy, alert on `STOP`, delayed gesture through `AutoSwipeService`; ad taps (`ref` starting `ad-`) also need `closeAds`. |
 | `RefTracker` | LRU set of seen refs (capacity 500). |
-| `AutoSwipeService` | Gesture service: swipe across 20 %→98 % of width in 250 ms, 60 ms tap, global Back; records the last result for the settings screen. |
+| `AutoSwipeService` | Gesture service: a randomised swipe (from 15-27 % to 93-99 % of width, at 42-60 % of height, slight slope and arc, 200-320 ms), 60 ms tap, global Back; records the last result for the settings screen. |
 | `ScreenshotService` | `takeScreenshot` (Android 11+), ≤1/1.1 s, scaled to 720 px JPEG q70, detects black (FLAG_SECURE) frames. |
 | `ScreenKeeper` | Keeps the screen on with an overlay/wake lock while Twinby is in front, released after 10 min idle. |
 | `Notifications` | Channels `hints`, `alerts`, `status`; hint slots by ref prefix; hints time out after 10 min. |

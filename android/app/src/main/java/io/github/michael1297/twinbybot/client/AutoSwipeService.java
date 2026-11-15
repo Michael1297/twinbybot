@@ -2,6 +2,7 @@ package io.github.michael1297.twinbybot.client;
 
 import java.text.DateFormat;
 import java.util.Date;
+import java.util.concurrent.ThreadLocalRandom;
 
 import android.accessibilityservice.AccessibilityService;
 import android.accessibilityservice.GestureDescription;
@@ -17,11 +18,22 @@ import android.view.accessibility.AccessibilityEvent;
 public class AutoSwipeService extends AccessibilityService {
 
     private static final String TAG = "TwinbyBot";
-    /** Twinby's card swiper needs a long, fast drag; a short one snaps the card back. */
-    private static final float SWIPE_FROM = 0.2f;
-    private static final float SWIPE_TO = 0.98f;
-    private static final float SWIPE_Y = 0.5f;
-    private static final long SWIPE_DURATION_MS = 250;
+    /**
+     * Twinby's card swiper needs a long, fast drag; a short one snaps the card back. Every swipe is a little different
+     * within these bounds, as a finger's would be: where it starts and ends (fractions of the screen, from the side
+     * it leaves), its height on the card, a slight slope and bend, and its speed.
+     */
+    private static final float SWIPE_FROM_MIN = 0.15f;
+    private static final float SWIPE_FROM_MAX = 0.27f;
+    private static final float SWIPE_TO_MIN = 0.93f;
+    private static final float SWIPE_TO_MAX = 0.99f;
+    private static final float SWIPE_Y_MIN = 0.42f;
+    private static final float SWIPE_Y_MAX = 0.6f;
+    /** How far the end may sit above or below the start, and the middle bulge off the straight line. */
+    private static final float SWIPE_SLOPE_MAX = 0.05f;
+    private static final float SWIPE_BEND_MAX = 0.03f;
+    private static final long SWIPE_DURATION_MIN_MS = 200;
+    private static final long SWIPE_DURATION_MAX_MS = 320;
     private static final long TAP_DURATION_MS = 60;
 
     private static volatile AutoSwipeService instance;
@@ -61,11 +73,24 @@ public class AutoSwipeService extends AccessibilityService {
     void swipe(boolean right) {
         DisplayMetrics metrics = getResources().getDisplayMetrics();
         float width = metrics.widthPixels;
-        float y = metrics.heightPixels * SWIPE_Y;
+        float height = metrics.heightPixels;
+        float from = between(SWIPE_FROM_MIN, SWIPE_FROM_MAX);
+        float to = between(SWIPE_TO_MIN, SWIPE_TO_MAX);
+        float startX = width * (right ? from : 1 - from);
+        float endX = width * (right ? to : 1 - to);
+        float startY = height * between(SWIPE_Y_MIN, SWIPE_Y_MAX);
+        float endY = startY + height * between(-SWIPE_SLOPE_MAX, SWIPE_SLOPE_MAX);
+        // A thumb draws an arc, not a ruler line: the middle of the path sits a little above or below.
+        float bendY = (startY + endY) / 2 + height * between(-SWIPE_BEND_MAX, SWIPE_BEND_MAX);
         Path path = new Path();
-        path.moveTo(width * (right ? SWIPE_FROM : 1 - SWIPE_FROM), y);
-        path.lineTo(width * (right ? SWIPE_TO : 1 - SWIPE_TO), y);
-        dispatch(path, SWIPE_DURATION_MS, right ? "свайп вправо" : "свайп влево");
+        path.moveTo(startX, startY);
+        path.quadTo((startX + endX) / 2, bendY, endX, endY);
+        long duration = ThreadLocalRandom.current().nextLong(SWIPE_DURATION_MIN_MS, SWIPE_DURATION_MAX_MS + 1);
+        dispatch(path, duration, right ? "свайп вправо" : "свайп влево");
+    }
+
+    private static float between(float min, float max) {
+        return min + ThreadLocalRandom.current().nextFloat() * (max - min);
     }
 
     /**
