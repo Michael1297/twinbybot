@@ -1,0 +1,11 @@
+# Text lives in the repository with LF, whatever core.autocrlf the committing machine has; Git converts it on add
+# and decides per file what is text. A checkout gets the platform's line endings.
+* text=auto
+
+# Shell scripts run on Linux (Tomcat's setenv.sh, start.sh): a CRLF there breaks them, so keep LF even on Windows.
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Windows batch files (start.bat) need CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
