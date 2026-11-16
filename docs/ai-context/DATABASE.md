@@ -45,7 +45,7 @@ app_state                              (standalone key-value)
 | `chat_message` | `id`, `conversation_id`, `direction` (`IN`/`OUT`), `text`, `seen_at` | UNIQUE (`conversation_id`, `direction`, `text`) | `chat/ChatMessage` (LAZY to `Conversation`) |
 | `draft` | `id`, `conversation_id`, `reply_to_id`, `text`, `handoff`, `handoff_reason`, `created_at` | — | `chat/Draft` (LAZY to `Conversation`, `ChatMessage`) |
 | `app_state` | `key` PK, `value` | — | none; `policy/AppStateStore` |
-| `profile_fts` | FTS5 virtual table, `rowid` = `profile.id`; `name`, `bio`, `raw_text`, `ai` (reasons + red flags of all decisions), tokenizer `unicode61 remove_diacritics 2`, "ё" stored as "е" | kept by triggers `profile_fts_insert` (after insert on `profile`), `profile_fts_decision_insert` / `_update` (decision reasons, red flags); profiles missing from it are added at start | none; `review/ProfileSearchService` |
+| `profile_fts` | FTS5 virtual table, `rowid` = `profile.id`; `name`, `bio`, `raw_text`, `ai` (reasons + red flags of all decisions), tokenizer `unicode61 remove_diacritics 2`, "ё" stored as "е" | kept by triggers `profile_fts_insert` (after insert on `profile`), `profile_fts_decision_insert` / `_update` (decision reasons, red flags); profiles missing from it are added at start | `review/ProfileFts` (read-only: `rowid` and the hidden column `profile_fts` only), used by `review/ProfileSearchService` |
 
 Entity notes:
 - Entities use Lombok `@Getter` and a protected no-args constructor; mutation only through domain methods:
@@ -82,7 +82,7 @@ Entity notes:
 | | `findRecent(Pageable)` (`join fetch conversation`) | `ReviewService.recentDrafts` |
 | `AppStateStore` | `select/insert … on conflict do update/delete` on `app_state` | `PolicyEngine` |
 | `StatsService` | raw `select count(*)`, per-day selects on `decision`, `conversation`, `draft`, `chat_message` | `WebController.dashboard` |
-| `ProfileSearchService` | `profile` + latest `decision` (`max(id)` per profile), optional `profile_fts MATCH` (quoted prefix words, column filter), `snippet()`, `bm25()`, `LIMIT/OFFSET` + `count(*)` | `WebController.profiles` |
+| `ProfileSearchService` | Criteria API (Hibernate's `HibernateCriteriaBuilder`): `profile` + latest `decision` (entity left join on a `max(id)` subquery), optional join to `ProfileFts` with `profile_fts = ?` (FTS5's `MATCH`; quoted prefix words, column filter), `snippet()` / `bm25()` through `cb.function`, `setFirstResult/setMaxResults` + `count` | `WebController.profiles` |
 
 ## Data rules worth knowing before a change
 

@@ -96,7 +96,8 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | `ReviewController` | REST for the phone: `GET /api/v1/status`, `POST /api/v1/resume`. |
 | `ReviewService` | Recent decisions and drafts, one profile with its decisions and chat, status, resume; view records `DecisionView`, `ProfileView`, `DraftView`, `StatusView`. |
 | `WebController` | Thymeleaf pages: `GET /` (stats, `days` 1-90), `GET /profiles` (search), `GET /profiles/{id}` (404 if unknown), `POST /resume`, `GET /login`. |
-| `ProfileSearchService` | Profile search: words through FTS5 (`profile_fts`), filters on the latest decision (verdict, auto, source, score) and the profile (first seen, age), sort, 50 per page, highlighted snippet as escaped HTML. Records `ProfileSearch` (query parameters), `Hit`, `Result`. |
+| `ProfileSearchService` | Profile search: words through FTS5 (`profile_fts`), filters on the latest decision (verdict, auto, source, score) and the profile (first seen, age), sort, 50 per page, highlighted snippet as escaped HTML; built with the Criteria API. Records `ProfileSearch` (query parameters), `Hit`, `Result`. |
+| `ProfileFts` | Read-only entity over the FTS5 table `profile_fts` for the search's Criteria queries. |
 | `StatsService` | Totals, per-day likes/skips/auto-swipes/matches/drafts, histogram of model scores; raw SQL through `JdbcClient`. |
 | `WebFormat` | Bean `fmt` for the templates: Russian dates in the server's zone, numbers, percentages, names. |
 
