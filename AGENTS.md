@@ -56,7 +56,7 @@ anonymous initializer block (`new LinkedCaseInsensitiveMap<>() {{ put(...); }}`)
 When a task that changed files is finished, always commit without asking:
 
 - The message is in English and meaningful: the first line says what changed (up to ~72 characters), then a blank
-  line and a short note on why and how. End it with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+  line and a short note on why and how.
 - Independent changes go into separate commits.
 - A small follow-up to the previous commit (same purpose, e.g. another fix in the same file) is folded into it
   with `git commit --amend` instead of a new commit, but only while that commit is not pushed yet
@@ -66,3 +66,5 @@ When a task that changed files is finished, always commit without asking:
 - Work on the current branch (`master`); do not create a new one.
 - Do not push: `git push` only when asked.
 - If the build fails, fix it first and then commit; if it cannot be fixed, do not commit and say so.
+- If a commit cannot be created, explain why and end the final chat reply with the complete proposed commit
+  message in a copyable code block. Use a separate block for each pending commit.
