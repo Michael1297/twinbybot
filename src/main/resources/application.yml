@@ -20,8 +20,6 @@ spring:
       hibernate.hbm2ddl.halt_on_error: true
       # FTS5 shadow tables contain untyped columns. Inspect only mapped tables.
       hibernate.hbm2ddl.jdbc_metadata_extraction_strategy: individually
-      # SQLite requires UNIQUE constraints in CREATE TABLE, not ALTER TABLE.
-      hibernate.schema_update.unique_constraint_strategy: SKIP
     open-in-view: false
   http:
     client:

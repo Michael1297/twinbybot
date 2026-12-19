@@ -13,14 +13,15 @@ JPA for entities, `JdbcClient` for the key-value table and statistics.
 - `util/SqlitePoolDataSource` wraps each connection: ignores sqlite-jdbc's "cannot commit - no transaction is active"
   on Hikari's auto-commit reset, implements `commit()`/`rollback()` without the driver's follow-up `BEGIN IMMEDIATE`,
   and rethrows other failures with SQLState `08003` so Hikari evicts the connection.
-- Hibernate: `config.TwinbySQLiteDialect`, `ddl-auto: update`, `open-in-view: false`.
+- Hibernate: `config.SQLiteDialect`, `ddl-auto: update`, `open-in-view: false`.
 
 ## Schema management
 
 Hibernate updates tables and indexes on startup. The mappings declare defaults for required columns such as
 `profile.seen_count` so existing rows start at one. SQLite cannot add foreign keys with ALTER TABLE, so
-`@JoinColumn` declares inline references. `SQLiteDialect` includes composite and single-column unique
-constraints in CREATE TABLE. Hibernate skips separate ALTER TABLE statements for those constraints.
+`@JoinColumn` declares inline references. `SQLiteDialect` uses Hibernate's standard UNIQUE handling for schema
+creation. During updates it includes all unique constraints in CREATE TABLE and suppresses unsupported
+ALTER TABLE commands for adding or dropping those constraints.
 Changes that require rebuilding tables need an explicit migration.
 
 Hibernate discovers `config/SearchSchemaContributor` via `META-INF/services`. After the mapped tables, it runs

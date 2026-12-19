@@ -12,7 +12,7 @@
 | `spring-boot-starter-data-jpa` | Boot | Entities and repositories in `profile`, `chat`; `JdbcClient` in `policy.AppStateStore`, `review.StatsService`; Hikari in `config.DataSourceConfig` |
 | `spring-boot-starter-validation` | Boot | `@Valid ObserveRequest` |
 | `org.xerial:sqlite-jdbc` | 3.46.1.0 | `util.SqliteDatabase`, `util.SqlitePoolDataSource` |
-| `org.hibernate.orm:hibernate-community-dialects` | Boot | Base class for `config/TwinbySQLiteDialect` |
+| `org.hibernate.orm:hibernate-community-dialects` | Boot | Base class for `config/SQLiteDialect` |
 | `spring-ai-bom` | 1.1.8 | Spring AI versions |
 | `spring-ai-starter-model-openai`, `-anthropic`, `-deepseek` | 1.1.8 | Provider `ChatModel` beans; only `AiClient` touches `ChatModel`. `config.AnthropicOptionsFix` binds to `AnthropicChatProperties` |
 | `chat.giga:spring-ai-starter-model-gigachat` | 1.1.8 | GigaChat `ChatModel` (config only, no code references) |
