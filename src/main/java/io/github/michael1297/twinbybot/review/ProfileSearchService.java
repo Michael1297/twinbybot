@@ -62,7 +62,7 @@ public class ProfileSearchService {
     public record ProfileSearch(String q, String in, String verdict, String auto, String source,
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
-            Integer ageMin, Integer ageMax, Integer scoreMin, Integer scoreMax, String sort, Integer page) {
+            Integer ageMin, Integer ageMax, Integer scoreMin, Integer scoreMax, Integer seenMin, String sort, Integer page) {
 
         public int pageOrFirst() {
             return page == null || page < 1 ? 1 : page;
@@ -75,7 +75,7 @@ public class ProfileSearchService {
 
     /** One profile with its latest decision (null fields when it was never decided); snippet is safe HTML. */
     public record Hit(long profileId, String name, Integer age, Instant firstSeen, String verdict, Integer score,
-            String source, boolean executed, String reasons, String redFlags, String snippet) {
+            String source, boolean executed, String reasons, String redFlags, String snippet, int seenCount) {
     }
 
     public record Result(List<Hit> hits, long total, int page, int pages) {
@@ -121,7 +121,8 @@ public class ProfileSearchService {
                 : cb.function("snippet", String.class, r.fts().get("table"), cb.literal(-1), cb.literal(MARK_START),
                         cb.literal(MARK_END), cb.literal("…"), cb.literal(12));
         rows.multiselect(p.get("id"), p.get("name"), p.get("age"), p.get("firstSeen"), d.get("verdict"),
-                        d.get("score"), d.get("source"), d.get("executed"), d.get("reasons"), d.get("redFlags"), snippet)
+                        d.get("score"), d.get("source"), d.get("executed"), d.get("reasons"), d.get("redFlags"),
+                        snippet, p.get("seenCount"))
                 .where(r.where().toArray(Predicate[]::new))
                 .orderBy(order(cb, s, r));
         List<Hit> hits = em.createQuery(rows)
@@ -131,7 +132,7 @@ public class ProfileSearchService {
                 .map(t -> new Hit(t.get(0, Long.class), t.get(1, String.class), t.get(2, Integer.class),
                         t.get(3, Instant.class), Objects.toString(t.get(4), null), t.get(5, Integer.class),
                         Objects.toString(t.get(6), null), Boolean.TRUE.equals(t.get(7)), t.get(8, String.class),
-                        t.get(9, String.class), highlighted(t.get(10, String.class))))
+                        t.get(9, String.class), highlighted(t.get(10, String.class)), t.get(11, Integer.class)))
                 .toList();
         return new Result(hits, total, page, pages);
     }
@@ -172,6 +173,7 @@ public class ProfileSearchService {
         }
         range(cb, where, p.get("age"), s.ageMin(), s.ageMax());
         range(cb, where, d.get("score"), s.scoreMin(), s.scoreMax());
+        range(cb, where, p.get("seenCount"), s.seenMin(), null);
         return new Joins(p, d, fts, where);
     }
 

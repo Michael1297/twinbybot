@@ -5,7 +5,8 @@ CREATE TABLE IF NOT EXISTS profile (
     age         INTEGER,
     bio         TEXT,
     raw_text    TEXT,
-    first_seen  TIMESTAMP NOT NULL
+    first_seen  TIMESTAMP NOT NULL,
+    seen_count  INTEGER NOT NULL DEFAULT 1
 );
 
 CREATE TABLE IF NOT EXISTS decision (

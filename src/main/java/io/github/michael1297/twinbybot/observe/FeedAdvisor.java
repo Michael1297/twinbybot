@@ -21,10 +21,10 @@ import io.github.michael1297.twinbybot.device.DeviceAction;
 import io.github.michael1297.twinbybot.policy.PolicyEngine;
 import io.github.michael1297.twinbybot.profile.Decision;
 import io.github.michael1297.twinbybot.profile.DecisionRepository;
+import io.github.michael1297.twinbybot.profile.FeedProfiles;
 import io.github.michael1297.twinbybot.profile.Profile;
 import io.github.michael1297.twinbybot.profile.ProfileCard;
 import io.github.michael1297.twinbybot.profile.ProfileExtractor;
-import io.github.michael1297.twinbybot.profile.ProfileRepository;
 import io.github.michael1297.twinbybot.profile.Verdict;
 import io.github.michael1297.twinbybot.screen.Screen;
 
@@ -52,7 +52,7 @@ public class FeedAdvisor {
     }
 
     private final ProfileExtractor extractor;
-    private final ProfileRepository profiles;
+    private final FeedProfiles profiles;
     private final DecisionRepository decisions;
     private final ProfileScorer scorer;
     private final PolicyEngine policy;
@@ -67,8 +67,7 @@ public class FeedAdvisor {
         if (card.isEmpty() || stillLoading(screen, card.get())) {
             return List.of();
         }
-        Profile profile = stored(card.get())
-                .orElseGet(() -> profiles.save(new Profile(card.get(), clock.instant())));
+        Profile profile = profiles.observe(card.get(), screen.request().deviceId());
 
         Decision decision = decisions.findFirstByProfileOrderByCreatedAtDesc(profile).orElse(null);
         if (decision == null) {
@@ -118,13 +117,6 @@ public class FeedAdvisor {
         return false;
     }
 
-    /** The stored profile: by its fingerprint, or by the name, age and bio one that profiles stored earlier have. */
-    private Optional<Profile> stored(ProfileCard card) {
-        Optional<Profile> profile = profiles.findByFingerprint(card.fingerprint());
-        return profile.isPresent() || card.legacyFingerprint().equals(card.fingerprint()) ? profile
-                : profiles.findByFingerprint(card.legacyFingerprint());
-    }
-
     /**
      * A feed card the bot cannot read as a profile: Twinby's card buttons ({@code profileFeed-…}) are on screen, but
      * no "Name, age" header — a profile that hides its age, for one. The model has said it is not an ad, or was not
@@ -152,7 +144,7 @@ public class FeedAdvisor {
      */
     public boolean swipeDidNotTake(Screen screen) {
         Optional<ProfileCard> card = extractor.extract(screen);
-        Sent last = card.flatMap(this::stored)
+        Sent last = card.flatMap(profiles::stored)
                 .flatMap(decisions::findFirstByProfileOrderByCreatedAtDesc)
                 .filter(Decision::isExecuted)
                 .map(d -> sent.getIfPresent(d.getId()))

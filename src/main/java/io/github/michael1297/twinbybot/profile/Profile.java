@@ -26,6 +26,11 @@ public class Profile {
     private String bio;
     private String rawText;
     private Instant firstSeen;
+    private int seenCount = 1;
+
+    void seenAgain() {
+        seenCount++;
+    }
 
     public Profile(ProfileCard card, Instant firstSeen) {
         this.fingerprint = card.fingerprint();

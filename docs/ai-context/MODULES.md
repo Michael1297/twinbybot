@@ -22,7 +22,7 @@ Server base: `src/main/java/io/github/michael1297/twinbybot/`. Client base:
 | Class | Purpose | Uses |
 |---|---|---|
 | `ObserveService` | Entry for every observation; classification, AI ad check for unknown screens, pop-up override, pause handling, dispatch by `ScreenType`, status line. | `ScreenClassifier`, `PolicyEngine`, `FeedAdvisor`, `ChatAdvisor`, `AdAdvisor`, `AdDetector`, `PopupAdvisor`, `ScreenDumper`, `Notifier`, `AiClient` |
-| `FeedAdvisor` | Profile card: find or create `Profile`, score once into a `Decision`, hint or swipe; `retryIfStuck`, `swipeDidNotTake`, `skipUnreadable`, static `isFeedCard`. In-memory `Cache<Long, Sent>` of sent swipes. | `ProfileExtractor`, `ProfileRepository`, `DecisionRepository`, `ProfileScorer`, `PolicyEngine`, `Clock` |
+| `FeedAdvisor` | Profile card: find or create `Profile`, score once into a `Decision`, hint or swipe; `retryIfStuck`, `swipeDidNotTake`, `skipUnreadable`, static `isFeedCard`. In-memory `Cache<Long, Sent>` of sent swipes. | `ProfileExtractor`, `FeedProfiles`, `DecisionRepository`, `ProfileScorer`, `PolicyEngine`, `Clock` |
 | `ChatAdvisor` | `onMatch` (new match sheet → opener) and `onChat` (parse chat, store messages, draft a reply or opener, hand-off). | `ChatScreenParser`, `ChatReader`, `ConversationAgent`, chat and profile repositories, `DecisionRepository`, `Notifier`, `BotProperties`, `Clock` |
 | `AdAdvisor` | Closes ads in auto mode: full-screen ads by their cross (rules, then `AdCloseFinder`); feed ads by cross, Back on an open menu, or swipe. Public: `advise(screen, adActivity)`, `findCloseButton(screen)`. Caches tries per ad. | `PolicyEngine`, `AdCloseFinder`, `ProfileExtractor`, `AdCard`, `ScreenClassifier`, `IconShape`, `Clock` |
 | `PopupAdvisor` | Twinby pop-ups by title words (`twinby.popups.titles`); `find`, `advise` (tap dismiss button, then Back, notice after 3 tries). | `PolicyEngine`, `Stems`, `Clock` |
@@ -45,6 +45,7 @@ Server base: `src/main/java/io/github/michael1297/twinbybot/`. Client base:
 | `ProfileExtractor` | `extract(screen)` → `ProfileCard` (name, age, bio, Twinby compatibility %, raw text, fingerprint). Finds the "Name, age" header, restricts text to the top card (`topProfileCard` by `profileFeed-ProfileCard` id, larger/clickable wins) or climbs the tree, and cuts out ad cards. `profileFeed-Button-Compatibility` becomes "Совместимость", so the percentage next to it is found (`readable`, also applied on display to stored profiles). `twinbyId` = the 15-20 digit Twinby id line; `fingerprint` = SHA-256 of `twinby:<id>` when there is one, else of name, age, first 300 chars of normalised bio (also kept as `legacyFingerprint`). Also `headerNode`, `area`. |
 | `ProfileCard` | Record read from the screen. |
 | `Profile`, `Decision`, `Verdict` | JPA entities and enum (see DATABASE.md). `Decision.Source` = `RULES`, `MODEL`, `REFUSED`. |
+| `FeedProfiles` | Records a visit when the readable profile changes on a device. Saves the last profile ID in `app_state` under `last-feed-profile:<deviceId>` in the same transaction. |
 | `ProfileRepository`, `DecisionRepository` | Spring Data repositories. |
 
 ### `chat` — conversations

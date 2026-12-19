@@ -23,8 +23,8 @@ JPA for entities, `JdbcClient` for the key-value table and statistics.
 - The full-text index of profiles is not in `schema.sql` (its triggers contain `;`, on which `spring.sql.init` splits
   scripts): `search-schema.sql`, statements separated by `@@`, read as UTF-8 and run after `spring.sql.init` by
   `config/SearchIndexInitializer` (an `ApplicationRunner` with `ResourceDatabasePopulator`). Also idempotent.
-- Changed or added columns of an existing table are **not** applied to an existing database; there is no migration
-  tool (no Flyway/Liquibase) and no `ALTER TABLE` in the repository.
+- For existing databases, `SearchIndexInitializer` checks `pragma_table_info` and adds `profile.seen_count`
+  if missing. Old profiles start at one because earlier repeat visits were not recorded.
 
 ## Tables
 
@@ -39,7 +39,7 @@ app_state                              (standalone key-value)
 
 | Table | Columns | Constraints | Entity |
 |---|---|---|---|
-| `profile` | `id`, `fingerprint`, `name`, `age`, `bio`, `raw_text`, `first_seen` | `fingerprint` UNIQUE NOT NULL | `profile/Profile` |
+| `profile` | `id`, `fingerprint`, `name`, `age`, `bio`, `raw_text`, `first_seen`, `seen_count` | `fingerprint` UNIQUE NOT NULL | `profile/Profile` |
 | `decision` | `id`, `profile_id`, `verdict` (`LIKE`/`SKIP`), `score`, `reasons`, `red_flags` (newline-separated), `source` (`RULES`/`MODEL`/`REFUSED`), `executed`, `created_at` | indexes on `profile_id`, `created_at` | `profile/Decision` (`@ManyToOne` LAZY to `Profile`) |
 | `conversation` | `id`, `peer_name`, `profile_id`, `matched_at`, `last_seen_at` | `peer_name` UNIQUE NOT NULL | `chat/Conversation` (`@ManyToOne` **EAGER** to `Profile`) |
 | `chat_message` | `id`, `conversation_id`, `direction` (`IN`/`OUT`), `text`, `seen_at` | UNIQUE (`conversation_id`, `direction`, `text`) | `chat/ChatMessage` (LAZY to `Conversation`) |
@@ -69,7 +69,7 @@ Entity notes:
 
 | Repository / class | Method or SQL | Used by |
 |---|---|---|
-| `ProfileRepository` | `findByFingerprint` | `FeedAdvisor.advise`, `swipeDidNotTake` |
+| `ProfileRepository` | `findByFingerprint` | `FeedProfiles.stored` |
 | | `findFirstByNameOrderByFirstSeenDesc` | `ChatAdvisor.chat` (link a chat to a profile by name) |
 | `DecisionRepository` | `findFirstByProfileOrderByCreatedAtDesc` | `FeedAdvisor` |
 | | `countByVerdictAndExecutedTrueAndCreatedAtAfter` | `PolicyEngine.autoLikesToday` |

@@ -60,6 +60,9 @@
                                    min="0" max="100" th:value="${search.scoreMax}" placeholder="до"
                                    aria-label="Оценка до"></span>
       </label>
+      <label>Встреч в ленте от
+        <input type="number" name="seenMin" min="1" th:value="${search.seenMin}" placeholder="2">
+      </label>
       <label>Порядок
         <select name="sort">
           <option value="new">сначала новые</option>
@@ -78,14 +81,15 @@
     </div>
     <div class="scroll">
       <table>
-        <tr><th>В ленте</th><th>Анкета</th><th>Решение</th><th class="num">Оценка</th><th>Почему</th></tr>
-        <tr th:if="${result.hits.isEmpty()}"><td colspan="5" class="muted">Ничего не нашлось</td></tr>
+        <tr><th>В ленте</th><th>Анкета</th><th class="num">Встреч</th><th>Решение</th><th class="num">Оценка</th><th>Почему</th></tr>
+        <tr th:if="${result.hits.isEmpty()}"><td colspan="6" class="muted">Ничего не нашлось</td></tr>
         <tr th:each="h : ${result.hits}" th:attr="data-href=@{/profiles/{id}(id=${h.profileId})}" title="Открыть анкету">
           <td th:text="${@fmt.when(h.firstSeen)}"></td>
           <td>
             <a th:href="@{/profiles/{id}(id=${h.profileId})}" th:text="${@fmt.person(h.name, h.age)}"></a>
             <div class="snippet" th:if="${h.snippet != null}" th:utext="${h.snippet}"></div>
           </td>
+          <td class="num" th:text="${h.seenCount}"></td>
           <th:block th:if="${h.verdict != null}">
             <td th:replace="~{fragments :: verdict(${h})}"></td>
             <td th:replace="~{fragments :: score(${h})}"></td>
