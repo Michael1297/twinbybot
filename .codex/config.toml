@@ -1,0 +1,10 @@
+default_permissions = "git-write"
+
+[permissions.git-write]
+extends = ":workspace"
+
+[permissions.git-write.filesystem.":workspace_roots"]
+".git" = "write"
+
+[permissions.git-write.network]
+enabled = true
