@@ -1,11 +1,11 @@
 package io.github.michael1297.twinbybot.review;
 
 import org.hibernate.annotations.Immutable;
+import org.hibernate.annotations.Subselect;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
-import jakarta.persistence.Table;
 
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -17,7 +17,7 @@ import lombok.NoArgsConstructor;
  */
 @Entity
 @Immutable
-@Table(name = "profile_fts")
+@Subselect("select rowid, profile_fts from profile_fts")
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ProfileFts {

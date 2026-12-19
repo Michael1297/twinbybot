@@ -1,6 +1,6 @@
 # Database
 
-One SQLite file. Schema: [src/main/resources/schema.sql](../../src/main/resources/schema.sql). Access: Spring Data
+One SQLite file. Hibernate derives the schema from JPA mappings. Access: Spring Data
 JPA for entities, `JdbcClient` for the key-value table and statistics.
 
 ## Location and connections
@@ -13,18 +13,21 @@ JPA for entities, `JdbcClient` for the key-value table and statistics.
 - `util/SqlitePoolDataSource` wraps each connection: ignores sqlite-jdbc's "cannot commit - no transaction is active"
   on Hikari's auto-commit reset, implements `commit()`/`rollback()` without the driver's follow-up `BEGIN IMMEDIATE`,
   and rethrows other failures with SQLState `08003` so Hikari evicts the connection.
-- Hibernate: `org.hibernate.community.dialect.SQLiteDialect`, `ddl-auto: none`, `open-in-view: false`.
+- Hibernate: `config.TwinbySQLiteDialect`, `ddl-auto: update`, `open-in-view: false`.
 
 ## Schema management
 
-`spring.sql.init.mode: always` runs `schema.sql` on every start. It has only `CREATE TABLE/INDEX IF NOT EXISTS`, so:
+Hibernate updates tables and indexes on startup. The mappings declare defaults for required columns such as
+`profile.seen_count` so existing rows start at one. SQLite cannot add foreign keys with ALTER TABLE, so
+`@JoinColumn` declares inline references. `SQLiteDialect` includes composite and single-column unique
+constraints in CREATE TABLE. Hibernate skips separate ALTER TABLE statements for those constraints.
+Changes that require rebuilding tables need an explicit migration.
 
-- New tables and indexes appear on the next start.
-- The full-text index of profiles is not in `schema.sql` (its triggers contain `;`, on which `spring.sql.init` splits
-  scripts): `search-schema.sql`, statements separated by `@@`, read as UTF-8 and run after `spring.sql.init` by
-  `config/SearchIndexInitializer` (an `ApplicationRunner` with `ResourceDatabasePopulator`). Also idempotent.
-- For existing databases, `SearchIndexInitializer` checks `pragma_table_info` and adds `profile.seen_count`
-  if missing. Old profiles start at one because earlier repeat visits were not recorded.
+Hibernate discovers `config/SearchSchemaContributor` via `META-INF/services`. After the mapped tables, it runs
+[search-schema.sql](../../src/main/resources/search-schema.sql) as auxiliary SQL. The statements create the FTS5
+virtual table and triggers if absent and backfill missing profiles. The separator is `@@` because trigger bodies
+contain semicolons. Hibernate inspects mapped tables individually because FTS5 creates untyped columns
+that break grouped JDBC metadata extraction on restart. `ProfileFts` uses a read-only subselect to keep Hibernate from creating an ordinary table.
 
 ## Tables
 
@@ -44,14 +47,14 @@ app_state                              (standalone key-value)
 | `conversation` | `id`, `peer_name`, `profile_id`, `matched_at`, `last_seen_at` | `peer_name` UNIQUE NOT NULL | `chat/Conversation` (`@ManyToOne` **EAGER** to `Profile`) |
 | `chat_message` | `id`, `conversation_id`, `direction` (`IN`/`OUT`), `text`, `seen_at` | UNIQUE (`conversation_id`, `direction`, `text`) | `chat/ChatMessage` (LAZY to `Conversation`) |
 | `draft` | `id`, `conversation_id`, `reply_to_id`, `text`, `handoff`, `handoff_reason`, `created_at` | — | `chat/Draft` (LAZY to `Conversation`, `ChatMessage`) |
-| `app_state` | `key` PK, `value` | — | none; `policy/AppStateStore` |
+| `app_state` | `key` PK, `value` | — | `policy/AppState`, accessed through `policy/AppStateStore` |
 | `profile_fts` | FTS5 virtual table, `rowid` = `profile.id`; `name`, `bio`, `raw_text`, `ai` (reasons + red flags of all decisions), tokenizer `unicode61 remove_diacritics 2`, "ё" stored as "е" | kept by triggers `profile_fts_insert` (after insert on `profile`), `profile_fts_decision_insert` / `_update` (decision reasons, red flags); profiles missing from it are added at start | `review/ProfileFts` (read-only: `rowid` and the hidden column `profile_fts` only), used by `review/ProfileSearchService` |
 
 Entity notes:
 - Entities use Lombok `@Getter` and a protected no-args constructor; mutation only through domain methods:
   `Decision.markExecuted`, `Conversation.linkProfile`, `markMatched` (first time only), `touch`.
 - Enums are stored as strings (`@Enumerated(EnumType.STRING)`).
-- IDs are `IDENTITY` (SQLite `AUTOINCREMENT`).
+- Generated IDs use SQLite integer primary keys (`IDENTITY`). Existing AUTOINCREMENT tables are unchanged.
 - `StatsService` reads `created_at`, `matched_at` as epoch milliseconds (`rs.getLong`); its javadoc states timestamps
   are stored that way by the dialect. Not checked against a real database file here.
 

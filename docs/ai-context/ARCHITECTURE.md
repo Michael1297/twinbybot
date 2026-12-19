@@ -31,7 +31,7 @@ that screen. One deployment serves one person: pause state, swipe limits and his
 | Runtime | Java 17 |
 | Framework | Spring Boot 3.5.13: Web MVC, Data JPA (Hibernate), Validation, `JdbcClient` |
 | AI | Spring AI 1.1.8 starters: OpenAI, Anthropic, DeepSeek; GigaChat starter `chat.giga` 1.1.8; own Cursor `ChatModel` |
-| Database | SQLite (`org.xerial:sqlite-jdbc` 3.46.1.0), Hibernate `SQLiteDialect` from `hibernate-community-dialects`, HikariCP |
+| Database | SQLite (`org.xerial:sqlite-jdbc` 3.46.1.0), `SQLiteDialect` extending Hibernate’s `SQLiteDialect`, HikariCP |
 | Caches | Caffeine (in-memory, per bean) |
 | Text | Lucene 9.12.3 `RussianAnalyzer` (Snowball stems) |
 | Utilities | Lombok, Apache Commons Lang3, Commons Codec (SHA-256), Jackson |

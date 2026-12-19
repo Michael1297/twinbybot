@@ -2,6 +2,7 @@ package io.github.michael1297.twinbybot.chat;
 
 import java.time.Instant;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -26,14 +27,16 @@ public class Conversation {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
     private String peerName;
 
     // Eager: the drafting code reads the bio outside a persistence session.
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "profile_id")
+    @JoinColumn(name = "profile_id", columnDefinition = "integer references profile(id)")
     private Profile profile;
 
     private Instant matchedAt;
+    @Column(nullable = false)
     private Instant lastSeenAt;
 
     public Conversation(String peerName, Instant now) {

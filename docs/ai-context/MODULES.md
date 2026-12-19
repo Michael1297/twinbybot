@@ -136,7 +136,7 @@ Active only when `spring.ai.model.chat=cursor` (`CursorConfig`, `@ConditionalOnP
 | [prompts/ad-close.md](../../src/main/resources/prompts/ad-close.md) | `AdCloseFinder` |
 | [templates/dashboard.html](../../src/main/resources/templates/dashboard.html) | Stats page; a decision row links to `/profiles/{id}`; chart numbers inlined for `static/dashboard.js` |
 | [templates/profiles.html](../../src/main/resources/templates/profiles.html) | Profile search: form with the filters, result table, pager; `static/rows.js` makes rows clickable (also on the stats page) |
-| [search-schema.sql](../../src/main/resources/search-schema.sql) | FTS5 table `profile_fts`, its triggers and fill-up; run by `config/SearchIndexInitializer` |
+| [search-schema.sql](../../src/main/resources/search-schema.sql) | FTS5 table `profile_fts`, its triggers and fill-up; registered by `config/SearchSchemaContributor` for Hibernate schema updates |
 | [templates/profile.html](../../src/main/resources/templates/profile.html) | One stored profile: bio, decisions, the card's raw text |
 | [templates/login.html](../../src/main/resources/templates/login.html), [fragments.html](../../src/main/resources/templates/fragments.html) | Token login form; shared head, tile and decision cells |
 

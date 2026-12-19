@@ -24,7 +24,7 @@ This folder is the AI context; start here, then go to the document for the area 
 | [lombok.config](../../lombok.config) | Lombok: copies `@Value` onto generated constructor parameters |
 | [src/main/java/io/github/michael1297/twinbybot/](../../src/main/java/io/github/michael1297/twinbybot/) | Server code (packages below) |
 | [src/main/resources/application.yml](../../src/main/resources/application.yml) | All server settings and their env variables |
-| [src/main/resources/schema.sql](../../src/main/resources/schema.sql) | Database schema, run on every start |
+| [src/main/resources/search-schema.sql](../../src/main/resources/search-schema.sql) | SQLite FTS5 objects registered with Hibernate |
 | [src/main/resources/prompts/](../../src/main/resources/prompts/) | LLM prompt templates and the default criteria, persona, stop words |
 | [src/main/resources/templates/](../../src/main/resources/templates/) | Thymeleaf web pages: `dashboard` (stats at `/`), `profile`, `login`, shared `fragments` |
 | [src/main/resources/static/](../../src/main/resources/static/) | `app.css` for the pages, `dashboard.js` that draws the bar charts |
@@ -102,7 +102,7 @@ Base: `android/app/src/main/java/io/github/michael1297/twinbybot/client/`. Plain
 | Ads and pop-ups | `AdAdvisor`, `IconShape`, `AdDetector`, `AdCloseFinder`, `PopupAdvisor` |
 | A new AI provider or provider quirk | `application.yml` (`spring.ai.*`), `AiClient`, `ai.cursor` as the example of a custom `ChatModel` |
 | New action or request field | Server `device/*` **and** client `DeviceAction`, `ObserveResponse`, `Snapshot`, `UiNode` (the contract is duplicated, see DEPENDENCIES.md) |
-| Schema change | `schema.sql` + the entity; there is no migration tool (see DATABASE.md) |
+| Schema change | JPA mappings, plus Hibernate auxiliary SQL for FTS5 (see DATABASE.md) |
 
 ## Known gaps in this context
 

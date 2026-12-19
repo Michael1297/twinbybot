@@ -13,13 +13,16 @@ spring:
     hikari:
       maximum-pool-size: 4
   jpa:
-    database-platform: org.hibernate.community.dialect.SQLiteDialect
+    database-platform: io.github.michael1297.twinbybot.config.SQLiteDialect
     hibernate:
-      ddl-auto: none
+      ddl-auto: update
+    properties:
+      hibernate.hbm2ddl.halt_on_error: true
+      # FTS5 shadow tables contain untyped columns. Inspect only mapped tables.
+      hibernate.hbm2ddl.jdbc_metadata_extraction_strategy: individually
+      # SQLite requires UNIQUE constraints in CREATE TABLE, not ALTER TABLE.
+      hibernate.schema_update.unique_constraint_strategy: SKIP
     open-in-view: false
-  sql:
-    init:
-      mode: always
   http:
     client:
       # Scoring and drafting wait for the model; Spring AI uses this HTTP client

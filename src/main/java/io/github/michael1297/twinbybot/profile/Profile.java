@@ -2,6 +2,9 @@ package io.github.michael1297.twinbybot.profile;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.ColumnDefault;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -20,12 +23,16 @@ public class Profile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
     private String fingerprint;
     private String name;
     private Integer age;
     private String bio;
     private String rawText;
+    @Column(nullable = false)
     private Instant firstSeen;
+    @Column(nullable = false)
+    @ColumnDefault("1")
     private int seenCount = 1;
 
     void seenAgain() {

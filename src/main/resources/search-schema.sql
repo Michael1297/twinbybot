@@ -1,4 +1,4 @@
--- Full-text search over profiles for the web page (/profiles); run at every start by SearchIndexInitializer.
+-- Full-text search over profiles for the web page (/profiles); run at every start by Hibernate.
 -- Statements are separated by @@: the trigger bodies contain ";". Every statement is idempotent.
 -- rowid = profile.id. ai = reasons and red flags of all decisions on the profile.
 -- unicode61 folds the case of Cyrillic too, but its remove_diacritics touches Latin only, so "ё" is stored as "е"
@@ -48,4 +48,3 @@ SELECT p.id,
                  FROM decision d WHERE d.profile_id = p.id), '')
 FROM profile p
 WHERE p.id NOT IN (SELECT rowid FROM profile_fts)
-@@
