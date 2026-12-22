@@ -105,6 +105,7 @@ Details of each branch: [BUSINESS_LOGIC.md](BUSINESS_LOGIC.md).
 
 | Concern | How it is done |
 |---|---|
+| Reverse proxy | In both WAR and JAR, ProxyHeadersConfig processes forwarded headers before Spring Security only for loopback peers. The local HTTPS proxy must strip client forwarding headers and set the public host, port and scheme. Leave container-level forwarded header processing disabled. |
 | Authentication | One shared secret (`DeviceToken`; start fails if `twinby.device-token` is shorter than 24 chars). Phone: `DeviceTokenInterceptor` on `/api/**`, header `X-Device-Token`, `MessageDigest.isEqual`. Web pages: Spring Security (`SecurityConfig`) form login at `/login` whose password is the same token (one in-memory user `owner`, SHA-256 compared in constant time), CSRF on forms, a 30-day remember-me cookie signed with a key derived from the token. `/api/**` and `/actuator/**` form a separate stateless chain without CSRF; only `/actuator/health` is exposed, without details. |
 | Validation | Bean Validation on `ObserveRequest` (`@NotBlank deviceId`, `@NotNull nodes`); the stats period clamped in `WebController` (1-90 days); `SwipeLimits.normalized`. |
 | Error handling | No `@ControllerAdvice`: unexpected exceptions get Spring Boot's default error response. LLM failures are `AiClient.AiException` / `AiRefusal`, caught in the advisors and turned into a `NOTIFY` action ("ИИ недоступен"), a `SKIP` decision with source `REFUSED`, or a fallback to rules. `AdDetector`/`AdCloseFinder` swallow failures and answer "no". |
